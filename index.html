@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="하이치즈 근태" />
+  <meta name="theme-color" content="#3B1C0A" />
   <title>하이치즈 풋볼 아카데미 · 직원 근태 및 수업 관리</title>
   <link id="app-favicon" rel="icon" type="image/jpeg" href="" />
   <link id="app-touch-icon" rel="apple-touch-icon" href="" />
@@ -255,20 +256,24 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <div class="p-3 rounded-2xl bg-[#FFF7DB]/50 border border-[#FFE066]/80">
-              <div class="text-[10px] font-bold text-[#8A7D73]">이번 달 (출근 / 수업)</div>
+              <div class="text-[10px] font-bold text-[#8A7D73]">이번 달 출근일수 / 수업 / 보조수업</div>
               <div class="mt-1 flex items-baseline gap-1">
                 <span id="cal-month-days" class="text-lg font-black text-[#3B1C0A]">0일</span>
                 <span class="text-xs text-[#8A7D73]">/</span>
                 <span id="cal-month-classes" class="text-lg font-black text-[#F36F21]">0건</span>
+                <span class="text-xs text-[#8A7D73]">/</span>
+                <span id="cal-month-assist" class="text-lg font-black text-violet-600">0건</span>
               </div>
               <div id="cal-month-late" class="text-[10px] font-bold text-[#5C4D43] mt-0.5">지각 0회</div>
             </div>
             <div class="p-3 rounded-2xl bg-[#F7F6F4] border border-[#EAE5DE]">
-              <div class="text-[10px] font-bold text-[#8A7D73]">올해 누적 (출근 / 수업)</div>
+              <div class="text-[10px] font-bold text-[#8A7D73]">올해 누적 출근일수 / 수업 / 보조수업</div>
               <div class="mt-1 flex items-baseline gap-1">
                 <span id="cal-year-days" class="text-lg font-black text-[#3B1C0A]">0일</span>
                 <span class="text-xs text-[#8A7D73]">/</span>
                 <span id="cal-year-classes" class="text-lg font-black text-[#F36F21]">0건</span>
+                <span class="text-xs text-[#8A7D73]">/</span>
+                <span id="cal-year-assist" class="text-lg font-black text-violet-600">0건</span>
               </div>
               <div id="cal-year-late" class="text-[10px] font-bold text-[#5C4D43] mt-0.5">지각 0회</div>
             </div>
@@ -367,6 +372,50 @@
 
       <!-- ==================== TAB 4: 관리·설정 ==================== -->
       <div id="tab-settings" class="hidden space-y-4">
+        <!-- 관리자 전용: 확인 필요 목록 -->
+        <section id="admin-attention-section" class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-black text-[#1E1611]">확인 필요</h2>
+              <p class="text-[11px] font-semibold text-[#8A7D73]">미퇴근 · 미완료 수업 · 오늘 할 일 미완료</p>
+            </div>
+            <span id="admin-attention-count" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-red-700 shrink-0"></span>
+          </div>
+          <div id="admin-attention-list" class="space-y-3"></div>
+        </section>
+
+        <!-- 관리자 전용: 오늘 전 직원 출근 현황판 -->
+        <section id="admin-dashboard-section" class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-black text-[#1E1611]">오늘 전 직원 출근 현황</h2>
+              <p id="admin-today-label" class="text-[11px] font-semibold text-[#8A7D73]"></p>
+            </div>
+            <button type="button" onclick="syncGoogleSheet(false)"
+              class="px-3 py-1.5 rounded-xl bg-[#FFF7DB] text-[#3B1C0A] text-[11px] font-extrabold border border-[#FFE066] shrink-0">새로고침</button>
+          </div>
+          <div id="admin-today-summary" class="grid grid-cols-5 gap-1.5"></div>
+          <div id="admin-today-board" class="space-y-2"></div>
+        </section>
+
+        <!-- 관리자 전용: 직원별 월간 집계 -->
+        <section id="admin-monthly-section" class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-black text-[#1E1611]">직원별 월간 집계</h2>
+              <p class="text-[11px] font-semibold text-[#8A7D73]">근무시간 · 수업 · 지각</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="changeAdminMonth(-1)" class="w-7 h-7 rounded-lg bg-[#F7F6F4] border border-[#EAE5DE] text-xs font-black text-[#5C4D43]">‹</button>
+              <span id="admin-month-label" class="text-xs font-black text-[#1E1611] min-w-[64px] text-center"></span>
+              <button type="button" onclick="changeAdminMonth(1)" class="w-7 h-7 rounded-lg bg-[#F7F6F4] border border-[#EAE5DE] text-xs font-black text-[#5C4D43]">›</button>
+            </div>
+          </div>
+          <div id="admin-monthly-list" class="space-y-2"></div>
+          <button type="button" onclick="exportMonthlyStatsCSV()"
+            class="w-full py-2.5 rounded-2xl bg-[#3B1C0A] text-[#FFE066] text-xs font-extrabold">월간 집계 CSV 다운로드</button>
+        </section>
+
         <!-- 할 일 배정 (반복 · 기간 설정) -->
         <section id="admin-task-section" class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
           <div>
@@ -383,8 +432,8 @@
               </select>
             </div>
             <div class="min-w-0">
-              <label for="task-time-input" class="block text-[11px] font-bold text-[#5C4D43] mb-1">예정 시간 (선택)</label>
-              <input id="task-time-input" type="time" value="14:00"
+              <label for="task-start-date" class="block text-[11px] font-bold text-[#5C4D43] mb-1">시작일</label>
+              <input id="task-start-date" type="date"
                 class="w-full px-3 py-2 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold text-[#1E1611]" />
             </div>
           </div>
@@ -409,8 +458,8 @@
           <!-- iOS 겹침 방지: grid-cols-1 sm:grid-cols-2 + min-w-0 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div class="min-w-0">
-              <label for="task-start-date" class="block text-[11px] font-bold text-[#5C4D43] mb-1">시작일</label>
-              <input id="task-start-date" type="date"
+              <label for="task-time-input" class="block text-[11px] font-bold text-[#5C4D43] mb-1">예정 시간 (선택)</label>
+              <input id="task-time-input" type="time" value="14:00"
                 class="w-full px-3 py-2 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold text-[#1E1611]" />
             </div>
             <div id="task-end-date-wrap" class="min-w-0 hidden">
@@ -499,8 +548,8 @@
           </div>
         </section>
 
-        <!-- 구글 시트 실시간 연동 (팝업 확인 후 최종 연동) -->
-        <section class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
+        <!-- 구글 시트 실시간 연동 (관리자 전용) -->
+        <section id="admin-sync-section" class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-black text-[#1E1611] flex items-center gap-1.5">
               <i data-lucide="table-2" class="w-4 h-4 text-[#F36F21]"></i>
@@ -712,21 +761,20 @@
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxvUoc78OpzXb96cFIATjqm7kc_dGHYDH7X-5VEQX0IBSqAcc9QM-drdJow3Oi9q8L0/exec';
     const ACADEMY_LOCATION = { name: '천호대로 343 장수빌딩', lat: 37.5662, lng: 127.0652, radius: 100 };
 
-    const KEY_STAFF = 'hc_v11_staff';
-    const KEY_TIMETABLE = 'hc_v11_timetable';
-    const KEY_RECORDS = 'hc_v11_records';
-    const KEY_TASKS = 'hc_v11_tasks';
-    const KEY_GAS_URL = 'hc_v11_gas_url';
-    const KEY_PENDING_CLASSES = 'hc_v11_pending_classes';
-    const KEY_LOCATION = 'hc_v11_location';
+    const KEY_STAFF = 'hc_v12_staff';
+    const KEY_TIMETABLE = 'hc_v12_timetable';
+    const KEY_RECORDS = 'hc_v12_records';
+    const KEY_TASKS = 'hc_v12_tasks';
+    const KEY_GAS_URL = 'hc_v12_gas_url';
+    const KEY_PENDING_CLASSES = 'hc_v12_pending_classes';
+    const KEY_LOCATION = 'hc_v12_location';
+    const KEY_TOKEN = 'hc_v12_token';
+    const KEY_USER = 'hc_v12_user';
+    const KEY_QUEUE = 'hc_v12_write_queue';
+    const KEY_TASK_DONE = 'hc_v12_task_completions';
 
-    const DEFAULT_STAFF_LIST = [
-      { id: 'EMP001', name: '박성길', timetableName: '박성길', pin: '0919', role: '관리자', status: '재직' },
-      { id: 'EMP002', name: '정지수', timetableName: '대관',   pin: '0919', role: '관리자', status: '재직' },
-      { id: 'EMP003', name: '박채겸', timetableName: '박채겸', pin: '0202', role: '직원',   status: '재직' },
-      { id: 'EMP004', name: '강민우', timetableName: '강민우', pin: '0303', role: '직원',   status: '재직' },
-      { id: 'EMP005', name: '문종훈', timetableName: '문종훈', pin: '0404', role: '직원',   status: '재직' }
-    ];
+    // 직원 목록은 서버(직원명부)에서 이름만 받아옵니다. PIN은 앱에 저장하지 않습니다.
+    const DEFAULT_STAFF_LIST = [];
 
     // 가짜 샘플 데이터 완전 제거 — 오직 구글 시트(학원시간표)에서 불러온 실제 데이터만 사용
     const DEFAULT_TIMETABLE = [];
@@ -734,6 +782,10 @@
 
     /* ==================== 2. 날짜 & 시간 유틸리티 ==================== */
     const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function escapeHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
 
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -798,7 +850,7 @@
 
     /* ==================== 3. 전역 상태 ==================== */
     const NOW = new Date();
-    const TODAY_STR = formatDateStr(NOW);
+    let TODAY_STR = formatDateStr(NOW);
 
     let STAFF_LIST = [];
     let WEEKLY_TIMETABLE = [];
@@ -820,6 +872,11 @@
     let isSyncingSheet = false;
     let timetableSyncLabel = '';
     let timetableSyncWarning = '';
+    let authToken = '';
+    let taskCompletions = [];
+    let writeQueue = [];
+    let isFlushingQueue = false;
+    let adminMonthStr = '';
 
     function loadState() {
       try {
@@ -829,35 +886,67 @@
         const savedTasks = JSON.parse(localStorage.getItem(KEY_TASKS));
         const savedPending = JSON.parse(localStorage.getItem(KEY_PENDING_CLASSES));
         const savedLoc = JSON.parse(localStorage.getItem(KEY_LOCATION));
+        const savedDone = JSON.parse(localStorage.getItem(KEY_TASK_DONE));
+        const savedQueue = JSON.parse(localStorage.getItem(KEY_QUEUE));
 
-        STAFF_LIST = (Array.isArray(savedStaff) && savedStaff.length > 0) ? savedStaff : DEFAULT_STAFF_LIST;
-        WEEKLY_TIMETABLE = (Array.isArray(savedTT) && savedTT.length > 0) ? savedTT : DEFAULT_TIMETABLE;
+        STAFF_LIST = Array.isArray(savedStaff) ? savedStaff.map(s => ({ id: s.id, name: s.name, timetableName: s.timetableName, role: s.role, status: s.status })) : [];
+        WEEKLY_TIMETABLE = Array.isArray(savedTT) ? savedTT : [];
         records = Array.isArray(savedRecs) ? savedRecs : [];
-        tasks = (Array.isArray(savedTasks) && savedTasks.length > 0) ? savedTasks : DEFAULT_TASKS;
+        tasks = Array.isArray(savedTasks) ? savedTasks : [];
         pendingClassStates = (savedPending && typeof savedPending === 'object') ? savedPending : {};
+        // 2일 지난 임시 수업 상태는 정리 (서버 기록이 기준)
+        Object.keys(pendingClassStates).forEach(k => {
+          const d = k.slice(0, 10);
+          if (d && d < formatDateStr(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000))) delete pendingClassStates[k];
+        });
+        taskCompletions = Array.isArray(savedDone) ? savedDone : [];
+        writeQueue = Array.isArray(savedQueue) ? savedQueue : [];
         locationCfg = (savedLoc && savedLoc.lat) ? savedLoc : { ...ACADEMY_LOCATION };
+        authToken = localStorage.getItem(KEY_TOKEN) || '';
+        const savedUser = JSON.parse(localStorage.getItem(KEY_USER));
+        currentUser = (authToken && savedUser && savedUser.id) ? savedUser : null;
       } catch (e) {
-        STAFF_LIST = DEFAULT_STAFF_LIST;
-        WEEKLY_TIMETABLE = DEFAULT_TIMETABLE;
+        STAFF_LIST = [];
+        WEEKLY_TIMETABLE = [];
         records = [];
-        tasks = DEFAULT_TASKS;
+        tasks = [];
         pendingClassStates = {};
+        taskCompletions = [];
+        writeQueue = [];
         locationCfg = { ...ACADEMY_LOCATION };
+        authToken = '';
+        currentUser = null;
       }
       if (!localStorage.getItem(KEY_GAS_URL)) {
         localStorage.setItem(KEY_GAS_URL, DEFAULT_GAS_URL);
       }
     }
-
     function saveState() {
-      localStorage.setItem(KEY_STAFF, JSON.stringify(STAFF_LIST));
-      localStorage.setItem(KEY_TIMETABLE, JSON.stringify(WEEKLY_TIMETABLE));
-      localStorage.setItem(KEY_RECORDS, JSON.stringify(records));
-      localStorage.setItem(KEY_TASKS, JSON.stringify(tasks));
-      localStorage.setItem(KEY_PENDING_CLASSES, JSON.stringify(pendingClassStates));
-      localStorage.setItem(KEY_LOCATION, JSON.stringify(locationCfg));
+      try {
+        localStorage.setItem(KEY_STAFF, JSON.stringify(STAFF_LIST.map(s => ({ id: s.id, name: s.name, timetableName: s.timetableName, role: s.role, status: s.status }))));
+        localStorage.setItem(KEY_TIMETABLE, JSON.stringify(WEEKLY_TIMETABLE));
+        localStorage.setItem(KEY_RECORDS, JSON.stringify(records));
+        localStorage.setItem(KEY_TASKS, JSON.stringify(tasks));
+        localStorage.setItem(KEY_PENDING_CLASSES, JSON.stringify(pendingClassStates));
+        localStorage.setItem(KEY_TASK_DONE, JSON.stringify(taskCompletions));
+        localStorage.setItem(KEY_QUEUE, JSON.stringify(writeQueue));
+        localStorage.setItem(KEY_LOCATION, JSON.stringify(locationCfg));
+      } catch (e) { console.warn('로컬 저장 실패', e); }
     }
 
+    function refreshTodayIfNeeded() {
+      const today = formatDateStr(new Date());
+      if (today !== TODAY_STR) {
+        TODAY_STR = today;
+        homeClassDateStr = today;
+        selectedCalDate = today;
+        calYear = new Date().getFullYear();
+        calMonth = new Date().getMonth();
+        currentWeekMonday = getMondayOfWeek(new Date());
+        setPeriodPreset('month', true);
+        if (currentUser) { renderHome(); renderCalendarTab(); renderWeeklyTab(); }
+      }
+    }
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -868,7 +957,12 @@
 
     /* ==================== 4. 셔틀 판별 & 시간표 계산 엔진 ==================== */
     function isShuttleItem(title) {
-      return /(\d+\s*호차|셔틀)/.test(String(title || ''));
+      return /(\d+\s*호차|#\s*호차|셔틀)/.test(String(title || ''));
+    }
+
+    function extractShuttleLabel(text) {
+      const m = String(text || '').match(/(\d+\s*호차|#\s*호차|셔틀)/);
+      return m ? m[1].replace(/\s+/g, '') : '';
     }
 
     function resolveStaff(staffIdOrName) {
@@ -898,10 +992,15 @@
       const shuttles = [];
       const classes = [];
       rawItems.forEach(item => {
-        if (isShuttleItem(item.title)) {
+        if (isShuttleItem(item.title) && !item.hasShuttle) {
           shuttles.push(item);
         } else {
-          classes.push({ ...item, hasShuttle: false, shuttleTime: '' });
+          classes.push({
+            ...item,
+            hasShuttle: Boolean(item.hasShuttle),
+            shuttleLabel: item.shuttleLabel || '',
+            shuttleTime: item.shuttleTime || ''
+          });
         }
       });
 
@@ -912,8 +1011,9 @@
           const shMin = timeToMinutes(sh.startTime);
           return shMin <= clsMin && (clsMin - shMin) <= 60;
         });
-        if (matchedShuttle) {
+        if (matchedShuttle && !cls.hasShuttle) {
           cls.hasShuttle = true;
+          cls.shuttleLabel = extractShuttleLabel(matchedShuttle.title);
           cls.shuttleTime = matchedShuttle.startTime;
         }
       });
@@ -925,7 +1025,15 @@
       const { classes, shuttles } = getClassesForDate(staffId, dateStr);
       const events = [];
       shuttles.forEach(sh => events.push({ type: 'shuttle', time: sh.startTime, title: sh.title }));
-      classes.forEach(cls => events.push({ type: 'class', time: cls.startTime, title: cls.title }));
+      classes.forEach(cls => {
+        if (cls.hasShuttle && cls.shuttleTime) {
+          const label = cls.shuttleLabel || '셔틀';
+          if (!events.some(e => e.type === 'shuttle' && e.time === cls.shuttleTime && extractShuttleLabel(e.title) === label)) {
+            events.push({ type: 'shuttle', time: cls.shuttleTime, title: `${label} 셔틀 (${cls.title})` });
+          }
+        }
+        events.push({ type: 'class', time: cls.startTime, title: cls.title });
+      });
       events.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
       if (events.length === 0) {
@@ -966,14 +1074,25 @@
       };
     }
 
+    function isAssistClassName(name) {
+      return String(name || '').includes('보조');
+    }
+
     function getRecordClassCount(rec) {
       if (!rec) return 0;
       if (Array.isArray(rec.classes) && rec.classes.length > 0) {
-        return rec.classes.filter(c => c.completed !== false).length;
+        // '보조'가 들어간 수업은 진행 수업이 아닌 수업보조로 분리 집계
+        const done = rec.classes.filter(c => c.completed && !isAssistClassName(c.name)).length;
+        if (done > 0 || rec.classes.some(c => c.hasLog)) return done;
+        return Number(rec.classCount || 0);
       }
       return Number(rec.classCount || 0);
     }
 
+    function getRecordAssistCount(rec) {
+      if (!rec || !Array.isArray(rec.classes)) return 0;
+      return rec.classes.filter(c => c.completed && isAssistClassName(c.name)).length;
+    }
     function getRecordForStaffDate(staffId, dateStr) {
       return records.find(r => r.staffId === staffId && normalizeDateStr(r.date) === dateStr) || null;
     }
@@ -998,12 +1117,33 @@
       const sel = document.getElementById('login-staff-select');
       if (!sel) return;
       const prev = sel.value;
-      sel.innerHTML = STAFF_LIST.map(s =>
-        `<option value="${s.id}">${s.name} (${s.role})</option>`
-      ).join('');
+      sel.innerHTML = STAFF_LIST.length > 0
+        ? STAFF_LIST.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('')
+        : '<option value="">직원 목록을 불러오는 중...</option>';
       if (prev && STAFF_LIST.some(s => s.id === prev)) sel.value = prev;
     }
 
+    async function loadBootstrapStaff() {
+      const url = (localStorage.getItem(KEY_GAS_URL) || DEFAULT_GAS_URL).trim();
+      try {
+        const res = await fetch(`${url}?action=bootstrap&t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (data && data.ok && data.codeVersion === 'v12' && Array.isArray(data.staff)) {
+          // 로그인 전에는 이름만 유지 (역할/시간표 정보는 로그인 후 서버에서 받음)
+          const known = {};
+          STAFF_LIST.forEach(s => { known[s.id] = s; });
+          STAFF_LIST = data.staff.map(s => known[s.id] && known[s.id].role ? known[s.id] : { id: s.id, name: s.name });
+          populateLoginStaffOptions();
+          saveState();
+        } else if (data && data.codeVersion !== 'v12') {
+          const errEl = document.getElementById('login-error-msg');
+          if (errEl) {
+            errEl.textContent = '서버(Code.gs v12) 재배포가 필요합니다. 관리자에게 문의해 주세요.';
+            errEl.classList.remove('hidden');
+          }
+        }
+      } catch (e) { console.warn('직원 목록 불러오기 실패', e); }
+    }
     function initApp() {
       loadState();
       applyEmblem();
@@ -1026,34 +1166,52 @@
 
       setPeriodPreset('month', true);
       refreshIcons();
+      loadBootstrapStaff();
 
-      // 앱 시작 시 백그라운드 자동 동기화 (실패해도 로컬 정상 작동)
-      syncGoogleSheet(true);
+      // 저장된 세션이 있으면 바로 진입하고 서버에서 최신 데이터 동기화
+      if (currentUser && authToken) {
+        enterApp(currentUser);
+      }
 
+      window.addEventListener('online', () => { flushWriteQueue().then(() => syncGoogleSheet(true)); });
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && currentUser && Date.now() - lastSyncTimestamp > 60000) {
-          syncGoogleSheet(true);
+        if (!document.hidden) {
+          refreshTodayIfNeeded();
+          if (currentUser) {
+            flushWriteQueue();
+            if (Date.now() - lastSyncTimestamp > 60000) syncGoogleSheet(true);
+          }
         }
       });
     }
-
-    function handleLogin() {
+    async function handleLogin() {
       const staffId = document.getElementById('login-staff-select').value;
       const pin = (document.getElementById('login-pin-input').value || '').trim();
       const errEl = document.getElementById('login-error-msg');
-      const staff = STAFF_LIST.find(s => s.id === staffId);
-
-      if (!staff || staff.pin !== pin) {
-        errEl.textContent = 'PIN 번호가 일치하지 않습니다. 다시 확인해 주세요.';
+      if (!staffId || !/^\d{4}$/.test(pin)) {
+        errEl.textContent = '직원 선택과 PIN 4자리를 입력해 주세요.';
         errEl.classList.remove('hidden');
         return;
       }
-
       errEl.classList.add('hidden');
-      document.getElementById('login-pin-input').value = '';
-      enterApp(staff);
+      showToast('로그인 확인 중입니다...');
+      try {
+        const data = await postJsonToSheet({ action: 'login', empId: staffId, pin: pin });
+        if (!data || !data.ok) {
+          errEl.textContent = (data && data.error) || '로그인에 실패했습니다.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        authToken = data.token;
+        localStorage.setItem(KEY_TOKEN, authToken);
+        localStorage.setItem(KEY_USER, JSON.stringify(data.user));
+        document.getElementById('login-pin-input').value = '';
+        enterApp(data.user);
+      } catch (e) {
+        errEl.textContent = '서버에 연결하지 못했습니다. 네트워크와 Apps Script 배포를 확인해 주세요.';
+        errEl.classList.remove('hidden');
+      }
     }
-
     function enterApp(staff) {
       currentUser = staff;
       homeClassDateStr = TODAY_STR;
@@ -1061,46 +1219,62 @@
       document.getElementById('main-app').classList.remove('hidden');
       document.getElementById('header-user-name').textContent = staff.name;
       document.getElementById('header-user-role').textContent = staff.role;
+      const admin = staff.role === '관리자';
 
-      // 근태달력 직원 필터 구성
+      // 근태달력 직원 필터: 관리자는 전체, 직원은 본인만
       const calFilter = document.getElementById('cal-staff-filter');
       if (calFilter) {
-        calFilter.innerHTML = `<option value="ALL">전체 근무자 보기</option>` +
-          STAFF_LIST.map(s => `<option value="${s.id}">${s.name} (${s.role})</option>`).join('');
-        calFilter.value = staff.id;
-      }
-
-      // 할 일 대상 직원 셀렉트 구성
-      const taskTarget = document.getElementById('task-target-select');
-      if (taskTarget) {
-        taskTarget.innerHTML = `<option value="전체">전체 직원</option>` +
-          STAFF_LIST.map(s => `<option value="${s.name}">${s.name} (${s.role})</option>`).join('');
-      }
-
-      // 관리자 전용 GPS 설정 표시 여부
-      const gpsSec = document.getElementById('admin-gps-section');
-      if (gpsSec) {
-        if (staff.role === '관리자') {
-          gpsSec.classList.remove('hidden');
-          document.getElementById('gps-name-input').value = locationCfg.name || ACADEMY_LOCATION.name;
-          document.getElementById('gps-lat-input').value = locationCfg.lat;
-          document.getElementById('gps-lng-input').value = locationCfg.lng;
-          document.getElementById('gps-radius-input').value = locationCfg.radius;
+        if (admin) {
+          calFilter.innerHTML = `<option value="ALL">전체 근무자 보기</option>` +
+            STAFF_LIST.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.role || '')})</option>`).join('');
+          calFilter.value = staff.id;
+          calFilter.disabled = false;
         } else {
-          gpsSec.classList.add('hidden');
+          calFilter.innerHTML = `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)}</option>`;
+          calFilter.value = staff.id;
+          calFilter.disabled = true;
         }
       }
 
-      switchTab('home');
-      syncGoogleSheet(true);
-    }
+      // 할 일 대상 직원 셀렉트 (관리자 전용 섹션)
+      const taskTarget = document.getElementById('task-target-select');
+      if (taskTarget) {
+        taskTarget.innerHTML = `<option value="전체">전체 직원</option>` +
+          STAFF_LIST.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.role || '')})</option>`).join('');
+      }
 
+      // 관리자 전용 섹션 표시 여부
+      ['admin-attention-section', 'admin-dashboard-section', 'admin-monthly-section', 'admin-task-section', 'admin-gps-section', 'admin-sync-section'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !admin);
+      });
+      if (admin) {
+        document.getElementById('gps-name-input').value = locationCfg.name || ACADEMY_LOCATION.name;
+        document.getElementById('gps-lat-input').value = locationCfg.lat;
+        document.getElementById('gps-lng-input').value = locationCfg.lng;
+        document.getElementById('gps-radius-input').value = locationCfg.radius;
+      }
+
+      switchTab('home');
+      flushWriteQueue().then(() => syncGoogleSheet(true));
+    }
     function logout() {
+      if (writeQueue.length > 0) {
+        showToast(`아직 서버에 전송되지 않은 기록 ${writeQueue.length}건이 있어요. 같은 계정으로 다시 로그인하면 이어서 전송됩니다.`);
+      }
+      const token = authToken;
+      authToken = '';
       currentUser = null;
+      localStorage.removeItem(KEY_TOKEN);
+      localStorage.removeItem(KEY_USER);
       document.getElementById('main-app').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
+      populateLoginStaffOptions();
+      if (token) {
+        const url = (localStorage.getItem(KEY_GAS_URL) || DEFAULT_GAS_URL).trim();
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', token: token }) }).catch(() => {});
+      }
     }
-
     function switchTab(tabName) {
       ['home', 'calendar', 'weekly', 'settings'].forEach(t => {
         const el = document.getElementById('tab-' + t);
@@ -1117,7 +1291,7 @@
       if (tabName === 'home') renderHome();
       if (tabName === 'calendar') renderCalendarTab();
       if (tabName === 'weekly') renderWeeklyTab();
-      if (tabName === 'settings') renderAllTasksList();
+      if (tabName === 'settings') { renderAllTasksList(); renderAdminDashboard(); }
       refreshIcons();
     }
 
@@ -1242,6 +1416,7 @@
             branch: cls.branch || '1호점',
             title: cls.title,
             hasShuttle: cls.hasShuttle,
+            shuttleLabel: cls.shuttleLabel || '',
             shuttleTime: cls.shuttleTime,
             completed: pending ? Boolean(pending.completed) : Boolean(matchedRecCls && matchedRecCls.completed),
             absent: (pending?.absent ?? matchedRecCls?.absent) || '',
@@ -1257,7 +1432,7 @@
         if (WEEKLY_TIMETABLE.length === 0) {
           const warnMsg = timetableSyncWarning || '구글 시트에서 실제 시간표를 아직 불러오지 못했습니다. [관리·설정]에서 구글 시트 최종 연동을 눌러주세요.';
           listEl.innerHTML = `<div class="p-5 rounded-2xl bg-[#FFF7DB]/70 border border-[#FFE066] text-center space-y-2">
-            <div class="text-xs font-extrabold text-[#3B1C0A]">${warnMsg}</div>
+            <div class="text-xs font-extrabold text-[#3B1C0A]">${escapeHtml(warnMsg)}</div>
             <button type="button" onclick="openSyncConfirmModal()" class="px-3 py-1.5 rounded-xl bg-[#F36F21] text-white text-[11px] font-extrabold">지금 시트 연동하기</button>
           </div>`;
         } else {
@@ -1278,22 +1453,23 @@
             : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF7DB] text-[#3B1C0A] border border-[#FFE066] shrink-0">터치해 완료</span>`);
 
         const extras = [];
-        if (cls.absent) extras.push(`<span class="text-red-600">결석: ${cls.absent}</span>`);
-        if (cls.makeup) extras.push(`<span class="text-sky-700">보강/체험: ${cls.makeup}</span>`);
-        if (cls.note) extras.push(`<span class="text-[#5C4D43]">메모: ${cls.note}</span>`);
+        if (cls.absent) extras.push(`<span class="text-red-600">결석: ${escapeHtml(cls.absent)}</span>`);
+        if (cls.makeup) extras.push(`<span class="text-sky-700">보강/체험: ${escapeHtml(cls.makeup)}</span>`);
+        if (cls.note) extras.push(`<span class="text-[#5C4D43]">메모: ${escapeHtml(cls.note)}</span>`);
 
         return `
           <button type="button" onclick="openClassCompleteModal(${idx})"
             class="w-full text-left p-3.5 rounded-2xl border ${cls.completed ? 'bg-emerald-50/60 border-emerald-200' : 'bg-[#FDFCFA] border-[#EAE5DE] hover:border-[#F36F21]'} transition active:scale-[0.99] space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${branchCls}">${cls.branch}</span>
-                ${cls.hasShuttle ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200">셔틀 있음${cls.shuttleTime ? ' (' + cls.shuttleTime + ')' : ''}</span>` : ''}
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${branchCls}">${escapeHtml(cls.branch)}</span>
+                ${isAssistClassName(cls.title) ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-violet-100 text-violet-700 border border-violet-200">수업보조</span>' : ''}
+                ${cls.hasShuttle ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200">${escapeHtml(cls.shuttleLabel ? cls.shuttleLabel + ' 셔틀' : '셔틀 있음')}${cls.shuttleTime ? ' (' + escapeHtml(cls.shuttleTime) + ')' : ''}</span>` : ''}
                 <span class="text-xs font-extrabold text-[#5C4D43]">${timeRange}</span>
               </div>
               ${doneBadge}
             </div>
-            <div class="text-sm font-black text-[#1E1611]">${cls.title}</div>
+            <div class="text-sm font-black text-[#1E1611]">${escapeHtml(cls.title)}</div>
             ${extras.length > 0 ? `<div class="pt-1 border-t border-[#EFECE7] text-[11px] font-semibold flex flex-wrap gap-x-2.5 gap-y-0.5">${extras.join('')}</div>` : ''}
           </button>
         `;
@@ -1334,6 +1510,10 @@
 
     function submitClassComplete(isCompleted) {
       if (!activeClassModalCtx || !currentUser) return;
+      if (activeClassModalCtx.date > TODAY_STR) {
+        showToast('미래 날짜 수업은 미리 완료 처리할 수 없습니다.');
+        return;
+      }
       const { staffId, staffName, date, classItem } = activeClassModalCtx;
       const absent = (document.getElementById('ccm-absent').value || '').trim();
       const makeup = (document.getElementById('ccm-makeup').value || '').trim();
@@ -1403,7 +1583,7 @@
       targetCls.note = note;
 
       const completedList = rec.classes.filter(c => c.completed);
-      rec.classCount = completedList.length;
+      rec.classCount = completedList.filter(c => !isAssistClassName(c.name)).length;
       rec.absentSummary = rec.classes.filter(c => c.absent).map(c => `[${c.name}] ${c.absent}`).join(' / ');
       rec.makeupSummary = rec.classes.filter(c => c.makeup).map(c => `[${c.name}] ${c.makeup}`).join(' / ');
       rec.note = rec.classes.filter(c => c.note).map(c => `[${c.name}] ${c.note}`).join(' / ');
@@ -1437,9 +1617,12 @@
           completed: isCompleted,
           classKey: key
         }
+      }).then(result => {
+        if (result && result.ok) showToast(isCompleted ? '수업 업무 완료가 시트에 저장되었습니다.' : '수업 완료 취소가 시트에 저장되었습니다.');
+        else if (result && result.queued) showToast('네트워크가 불안정해 기록을 보관했어요. 연결되면 자동으로 전송됩니다.');
       });
 
-      showToast(isCompleted ? '수업 업무 완료가 저장되고 시트에 반영되었습니다.' : '수업 완료 상태가 취소되었습니다.');
+      showToast(isCompleted ? '수업 업무 완료를 저장 중입니다...' : '수업 완료 취소를 저장 중입니다...');
     }
 
     /* ==================== 8. 출근 & 퇴근 처리 ==================== */
@@ -1461,14 +1644,21 @@
       }
 
       showToast('현재 위치를 확인 중입니다...');
+      const isNonClass = document.getElementById('non-class-checkbox').checked;
+      const reason = (document.getElementById('non-class-reason').value || '').trim();
+      if (isNonClass && !reason) {
+        showToast('수업 외 출근 사유를 입력해 주세요.');
+        return;
+      }
       navigator.geolocation.getCurrentPosition(
         pos => {
           const dist = calcDistanceMeters(pos.coords.latitude, pos.coords.longitude, locationCfg.lat, locationCfg.lng);
-          if (dist > Number(locationCfg.radius || 100)) {
+          const allowance = Math.min(50, Math.max(0, pos.coords.accuracy || 0));
+          if (dist > Number(locationCfg.radius || 100) + allowance) {
             showToast(`학원 위치에서 ${dist}m 떨어져 있습니다. (${locationCfg.radius}m 이내에서만 출근 가능)`);
             return;
           }
-          doClockIn(dist);
+          doClockIn(dist, pos.coords);
         },
         () => {
           showToast('위치 권한을 허용해 주세요. (브라우저 설정에서 GPS 허용 필요)');
@@ -1477,7 +1667,7 @@
       );
     }
 
-    function doClockIn(distance) {
+    function doClockIn(distance, coords) {
       const nowTime = getCurrentHHMM();
       const isNonClass = document.getElementById('non-class-checkbox').checked;
       const reason = (document.getElementById('non-class-reason').value || '').trim();
@@ -1555,24 +1745,42 @@
       renderHome();
       renderCalendarTab();
 
+      showToast('출근 기록을 저장 중입니다...');
       postToGoogleSheet({
         action: 'checkin',
-        date: TODAY_STR,
-        empId: currentUser.id,
-        name: currentUser.name,
-        checkIn: nowTime,
         firstClass: rec.firstClass,
         baseTime: rec.baseTime,
-        distance: distance,
+        lat: coords ? coords.latitude : null,
+        lng: coords ? coords.longitude : null,
+        accuracy: coords ? coords.accuracy : null,
         isNonClass: isNonClass,
+        reason: reason,
         completedCount: getRecordClassCount(rec),
         classes: rec.classes.map(c => `${c.start} ${c.name}`.trim()),
         note: rec.note,
         absentSummary: rec.absentSummary || '',
         makeupSummary: rec.makeupSummary || ''
+      }).then(result => {
+        if (result && result.ok) {
+          // 서버 시각/거리/지각 판정을 최종값으로 반영
+          rec.checkIn = result.checkIn || rec.checkIn;
+          rec.status = result.status || rec.status;
+          rec.isLate = String(rec.status).includes('지각');
+          rec.lateMin = Number(result.lateMin || 0);
+          rec.distance = Number(result.distance || distance);
+          saveState();
+          renderHome();
+          showToast(`출근 완료 (${rec.checkIn} · ${rec.distance}m · ${rec.status})`);
+        } else if (result && result.queued) {
+          showToast('네트워크가 불안정해 출근 기록을 보관했어요. 연결되면 자동으로 전송됩니다.');
+        } else if (result && result.error) {
+          // 서버가 거절하면 로컬 출근 표시를 되돌림
+          rec.checkIn = '';
+          rec.status = '수업완료';
+          saveState();
+          renderHome();
+        }
       });
-
-      showToast(`출근 완료 (${nowTime} · ${distance}m · ${status})`);
     }
 
     function openClockOutModal() {
@@ -1604,8 +1812,8 @@
               <input type="checkbox" ${c.completed ? 'checked' : ''} onchange="toggleClockOutClass(${i}, this.checked)"
                 class="w-4 h-4 accent-[#F36F21] shrink-0" />
               <div class="min-w-0">
-                <div class="text-xs font-black text-[#1E1611] truncate">${c.name}</div>
-                <div class="text-[11px] font-semibold text-[#8A7D73]">${c.start} (${c.branch || '1호점'})</div>
+                <div class="text-xs font-black text-[#1E1611] truncate">${escapeHtml(c.name)}</div>
+                <div class="text-[11px] font-semibold text-[#8A7D73]">${escapeHtml(c.start)} (${escapeHtml(c.branch || '1호점')})</div>
               </div>
             </div>
             <span class="text-[10px] font-bold ${c.completed ? 'text-emerald-600' : 'text-[#8A7D73]'}">${c.completed ? '완료' : '미진행'}</span>
@@ -1636,7 +1844,7 @@
 
       rec.checkOut = outTime;
       rec.classes = clockOutDraft;
-      rec.classCount = completed.length;
+      rec.classCount = completed.filter(c => !isAssistClassName(c.name)).length;
       rec.note = overallNote;
       rec.absentSummary = clockOutDraft.filter(c => c.absent).map(c => `[${c.name}] ${c.absent}`).join(' / ');
       rec.makeupSummary = clockOutDraft.filter(c => c.makeup).map(c => `[${c.name}] ${c.makeup}`).join(' / ');
@@ -1647,18 +1855,34 @@
       renderCalendarTab();
       renderWeeklyTab();
 
+      showToast('퇴근 기록을 저장 중입니다...');
       postToGoogleSheet({
         action: 'checkout',
         recordId: rec.id,
-        checkOut: outTime,
         classCount: rec.classCount,
         completedClasses: completed.map(c => `${c.start} ${c.name}`.trim()),
+        classDetails: clockOutDraft.map(c => ({
+          date: TODAY_STR,
+          className: `${c.start} ${c.name}`.trim(),
+          absent: c.absent || '',
+          makeup: c.makeup || '',
+          note: c.note || '',
+          completed: Boolean(c.completed),
+          classKey: getClassKey(currentUser.id, TODAY_STR, c.start, c.name)
+        })),
         note: rec.note,
         absentSummary: rec.absentSummary,
         makeupSummary: rec.makeupSummary
+      }).then(result => {
+        if (result && result.ok) {
+          rec.checkOut = result.checkOut || rec.checkOut;
+          saveState();
+          renderHome();
+          showToast(`퇴근 완료 (${rec.checkOut} · 진행 수업 ${rec.classCount}건 저장)`);
+        } else if (result && result.queued) {
+          showToast('네트워크가 불안정해 퇴근 기록을 보관했어요. 연결되면 자동으로 전송됩니다.');
+        }
       });
-
-      showToast(`퇴근 완료 (${outTime} · 진행 수업 ${rec.classCount}건 저장)`);
     }
 
     /* ==================== 9. 추가 할 일 (홈 & 관리·설정) ==================== */
@@ -1681,47 +1905,74 @@
         return String(task.repeatRule || '').includes(dayKor);
       }
       if (rType.includes('매달')) {
-        const dayNum = String(Number(dateStr.slice(8, 10)));
-        return String(task.repeatRule || '').replace(/[^0-9]/g, '') === dayNum;
+        const ruleDay = Number(String(task.repeatRule || '').replace(/[^0-9]/g, ''));
+        if (!ruleDay) return false;
+        const d = new Date(dateStr + 'T00:00:00');
+        const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        return d.getDate() === Math.min(ruleDay, lastDay);
       }
       return sDate === dateStr;
+    }
+
+    function isTaskDoneFor(taskId, dateStr, empId) {
+      const c = taskCompletions.find(x => x.taskId === taskId && normalizeDateStr(x.date) === dateStr && x.empId === (empId || (currentUser && currentUser.id)));
+      return Boolean(c && c.done);
     }
 
     function renderHomeTasks() {
       if (!currentUser) return;
       const listEl = document.getElementById('home-tasks-list');
-      const todayTasks = tasks.filter(t => isTaskScheduledForDate(t, TODAY_STR, currentUser.name));
+      const todayTasks = tasks
+        .filter(t => isTaskScheduledForDate(t, TODAY_STR, currentUser.name))
+        .sort((a, b) => timeToMinutes(a.time || '23:59') - timeToMinutes(b.time || '23:59'));
 
       if (todayTasks.length === 0) {
         listEl.innerHTML = `<div class="p-5 rounded-2xl bg-[#F7F6F4] text-center text-xs font-bold text-[#8A7D73]">오늘 배정된 추가 할 일이 없습니다.</div>`;
         return;
       }
 
-      listEl.innerHTML = todayTasks.map(t => `
-        <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl border ${t.done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-[#FDFCFA] border-[#EAE5DE]'}">
+      listEl.innerHTML = todayTasks.map(t => {
+        const done = isTaskDoneFor(t.taskId, TODAY_STR);
+        return `
+        <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl border ${done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-[#FDFCFA] border-[#EAE5DE]'}">
           <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
-            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${t.taskId}', this.checked)"
+            <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleTaskDone('${escapeHtml(t.taskId)}', this.checked)"
               class="w-4 h-4 accent-[#F36F21] shrink-0" />
             <div class="min-w-0">
-              <div class="text-xs font-extrabold ${t.done ? 'line-through text-[#8A7D73]' : 'text-[#1E1611]'} truncate">${t.title}</div>
-              <div class="text-[10px] font-bold text-[#8A7D73] mt-0.5">${t.time ? t.time + ' · ' : ''}${t.target} · ${t.repeatType}</div>
+              <div class="text-xs font-extrabold ${done ? 'line-through text-[#8A7D73]' : 'text-[#1E1611]'} truncate">${escapeHtml(t.title)}</div>
+              <div class="text-[10px] font-bold text-[#8A7D73] mt-0.5">${t.time ? escapeHtml(t.time) + ' · ' : ''}${escapeHtml(t.target)} · ${escapeHtml(t.repeatType)}</div>
             </div>
           </label>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.done ? 'bg-emerald-100 text-emerald-700' : 'bg-[#FFF7DB] text-[#3B1C0A]'} shrink-0">${t.done ? '완료' : '진행중'}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-[#FFF7DB] text-[#3B1C0A]'} shrink-0">${done ? '완료' : '진행중'}</span>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
-
     function toggleTaskDone(taskId, done) {
       const t = tasks.find(x => x.taskId === taskId);
-      if (!t) return;
-      t.done = done;
+      if (!t || !currentUser) return;
+      const existing = taskCompletions.find(x => x.taskId === taskId && normalizeDateStr(x.date) === TODAY_STR && x.empId === currentUser.id);
+      if (existing) existing.done = done;
+      else taskCompletions.push({ taskId, date: TODAY_STR, empId: currentUser.id, name: currentUser.name, done });
       saveState();
       renderHomeTasks();
       renderAllTasksList();
-      postToGoogleSheet({ action: 'toggleTask', taskId, done });
+      postToGoogleSheet({ action: 'toggleTask', taskId, date: TODAY_STR, done }).then(result => {
+        if (result && result.queued) showToast('네트워크가 불안정해 할 일 체크를 보관했어요. 연결되면 전송됩니다.');
+      });
     }
 
+    function deleteTask(taskId) {
+      if (!confirm('이 할 일을 삭제할까요?')) return;
+      tasks = tasks.filter(t => t.taskId !== taskId);
+      saveState();
+      renderAllTasksList();
+      renderHomeTasks();
+      postToGoogleSheet({ action: 'deleteTask', taskId }).then(result => {
+        if (result && result.ok) showToast('할 일이 삭제되었습니다.');
+        else if (result && result.queued) showToast('삭제 요청을 보관했어요. 연결되면 전송됩니다.');
+      });
+    }
     function openQuickTaskModal() {
       document.getElementById('qt-date').value = TODAY_STR;
       document.getElementById('qt-time').value = '15:00';
@@ -1761,8 +2012,7 @@
       closeQuickTaskModal();
       renderHomeTasks();
       renderAllTasksList();
-      postToGoogleSheet({ action: 'addTask', ...newTask });
-      showToast('할 일이 추가되었습니다.');
+      postToGoogleSheet({ action: 'addTask', ...newTask }).then(r => { if (r && r.ok) showToast('할 일이 시트에 저장되었습니다.'); else if (r && r.queued) showToast('할 일을 보관했어요. 연결되면 전송됩니다.'); });
     }
 
     function toggleTaskRepeatUI() {
@@ -1795,6 +2045,10 @@
         showToast('할 일 내용을 입력해 주세요.');
         return;
       }
+      if (repeatType !== '1회' && endDate < startDate) {
+        showToast('종료일이 시작일보다 빠릅니다. 날짜를 확인해 주세요.');
+        return;
+      }
 
       let repeatRule = '';
       if (repeatType === '매주') {
@@ -1804,7 +2058,12 @@
         }
         repeatRule = selectedWeekdays.join(',');
       } else if (repeatType === '매달') {
-        repeatRule = document.getElementById('task-monthday-input').value || '1';
+        const md = parseInt(document.getElementById('task-monthday-input').value, 10);
+        if (!md || md < 1 || md > 31) {
+          showToast('매달 반복 일자는 1~31 사이로 입력해 주세요.');
+          return;
+        }
+        repeatRule = String(md);
       }
 
       const newTask = {
@@ -1825,8 +2084,263 @@
       document.getElementById('task-title-input').value = '';
       renderAllTasksList();
       renderHomeTasks();
-      postToGoogleSheet({ action: 'addTask', ...newTask });
-      showToast('할 일이 등록되고 시트에 저장되었습니다.');
+      postToGoogleSheet({ action: 'addTask', ...newTask }).then(r => { if (r && r.ok) showToast('할 일이 시트에 저장되었습니다.'); else if (r && r.queued) showToast('할 일을 보관했어요. 연결되면 전송됩니다.'); });
+    }
+
+
+    /* ==================== 관리자 전용 현황 ==================== */
+
+
+    function computeAttentionItems() {
+      const nowMin = timeToMinutes(getCurrentHHMM());
+      const yesterday = formatDateStr(new Date(Date.now() - 24 * 60 * 60 * 1000));
+
+      // 미퇴근: 어제 이전 출근했는데 퇴근 기록이 없는 건 (최근 30일)
+      const cutoffDate = formatDateStr(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+      const missingOut = records
+        .filter(r => r.checkIn && !r.checkOut && normalizeDateStr(r.date) < TODAY_STR && normalizeDateStr(r.date) >= cutoffDate)
+        .sort((a, b) => normalizeDateStr(b.date).localeCompare(normalizeDateStr(a.date)))
+        .map(r => ({ date: normalizeDateStr(r.date), name: r.name, detail: `출근 ${r.checkIn} · 퇴근 기록 없음` }));
+
+      // 미완료 수업: 어제 전체 + 오늘 종료 시간이 지난 수업 중 완료 제출이 없는 건
+      const incompleteClasses = [];
+      [yesterday, TODAY_STR].forEach(dateStr => {
+        STAFF_LIST.forEach(staff => {
+          const { classes } = getClassesForDate(staff.id, dateStr);
+          const rec = records.find(r => r.staffId === staff.id && normalizeDateStr(r.date) === dateStr);
+          classes.forEach(cls => {
+            const endMin = cls.endTime ? timeToMinutes(cls.endTime) : timeToMinutes(cls.startTime) + 60;
+            if (dateStr === TODAY_STR && endMin > nowMin) return;
+            const done = rec && (rec.classes || []).some(c => c.completed && c.start === cls.startTime && c.name === cls.title);
+            if (!done) {
+              incompleteClasses.push({
+                date: dateStr,
+                name: staff.name,
+                detail: `${cls.startTime} ${cls.title} (${cls.branch})`
+              });
+            }
+          });
+        });
+      });
+
+      // 오늘 할 일 미완료 (직원별)
+      const incompleteTasks = [];
+      STAFF_LIST.forEach(staff => {
+        tasks
+          .filter(t => isTaskScheduledForDate(t, TODAY_STR, staff.name))
+          .filter(t => !isTaskDoneFor(t.taskId, TODAY_STR, staff.id))
+          .forEach(t => incompleteTasks.push({
+            date: TODAY_STR,
+            name: staff.name,
+            detail: `${t.time ? t.time + ' ' : ''}${t.title}`
+          }));
+      });
+
+      return { missingOut, incompleteClasses, incompleteTasks };
+    }
+
+    function renderAdminAttention() {
+      const listEl = document.getElementById('admin-attention-list');
+      if (!listEl || !currentUser || currentUser.role !== '관리자') return;
+      const { missingOut, incompleteClasses, incompleteTasks } = computeAttentionItems();
+      const total = missingOut.length + incompleteClasses.length + incompleteTasks.length;
+      const countEl = document.getElementById('admin-attention-count');
+      if (countEl) {
+        countEl.textContent = total > 0 ? `${total}건` : '없음';
+        countEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ' +
+          (total > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700');
+      }
+      if (total === 0) {
+        listEl.innerHTML = `<div class="p-4 rounded-2xl bg-emerald-50 text-center text-xs font-bold text-emerald-700">확인할 항목이 없습니다. 모두 처리됐어요.</div>`;
+        return;
+      }
+      const group = (title, items, cls) => items.length === 0 ? '' : `
+        <div>
+          <div class="text-[11px] font-extrabold ${cls} mb-1.5">${title} ${items.length}건</div>
+          <div class="space-y-1.5">
+            ${items.slice(0, 8).map(i => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FDFCFA] border border-[#EAE5DE]">
+                <div class="min-w-0">
+                  <span class="text-xs font-black text-[#1E1611]">${escapeHtml(i.name)}</span>
+                  <span class="text-[11px] font-semibold text-[#5C4D43]"> ${escapeHtml(i.detail)}</span>
+                </div>
+                <span class="text-[10px] font-bold text-[#8A7D73] shrink-0">${escapeHtml(i.date.slice(5).replace('-', '/'))}</span>
+              </div>`).join('')}
+            ${items.length > 8 ? `<div class="text-[11px] font-bold text-[#8A7D73] text-center">외 ${items.length - 8}건</div>` : ''}
+          </div>
+        </div>`;
+      listEl.innerHTML =
+        group('미퇴근', missingOut, 'text-red-600') +
+        group('미완료 수업 (어제·오늘)', incompleteClasses, 'text-amber-700') +
+        group('오늘 할 일 미완료', incompleteTasks, 'text-[#3B1C0A]');
+    }
+
+    function computeTodayBoard() {
+      const nowMin = timeToMinutes(getCurrentHHMM());
+      const rows = STAFF_LIST.map(staff => {
+        const { classes } = getClassesForDate(staff.id, TODAY_STR);
+        const cutoff = calculateCutoffInfo(staff.id, TODAY_STR);
+        const rec = records.find(r => r.staffId === staff.id && normalizeDateStr(r.date) === TODAY_STR) || null;
+        const doneCount = rec ? getRecordClassCount(rec) : 0;
+        const assistCount = rec ? getRecordAssistCount(rec) : 0;
+        let state, stateLabel, sortRank;
+        if (rec && rec.checkOut) { state = 'out'; stateLabel = '퇴근'; sortRank = 4; }
+        else if (rec && rec.checkIn) {
+          state = 'in';
+          stateLabel = rec.isNonClass ? '근무중(수업 외)' : (rec.isLate ? `근무중 · 지각 ${rec.lateMin}분` : '근무중');
+          sortRank = rec.isLate ? 2 : 3;
+        } else if (classes.length === 0) { state = 'off'; stateLabel = '수업 없음'; sortRank = 5; }
+        else if (cutoff.cutoffTime && nowMin > timeToMinutes(cutoff.cutoffTime)) { state = 'missing'; stateLabel = '미출근'; sortRank = 1; }
+        else { state = 'before'; stateLabel = '출근 전'; sortRank = 3; }
+        return { staff, classes, cutoff, rec, doneCount, assistCount, state, stateLabel, sortRank };
+      });
+      rows.sort((a, b) => a.sortRank - b.sortRank || String(a.staff.name).localeCompare(String(b.staff.name), 'ko'));
+      return rows;
+    }
+
+    function renderAdminDashboard() {
+      renderAdminAttention();
+      const boardEl = document.getElementById('admin-today-board');
+      if (!boardEl || !currentUser || currentUser.role !== '관리자') return;
+      if (!adminMonthStr) adminMonthStr = TODAY_STR.slice(0, 7);
+
+      const labelEl = document.getElementById('admin-today-label');
+      if (labelEl) labelEl.textContent = `${getKoreanDateLabel(TODAY_STR)} · ${getCurrentHHMM()} 기준`;
+
+      const rows = computeTodayBoard();
+      const summary = [
+        { label: '전체', value: rows.length, cls: 'bg-[#F7F6F4] text-[#5C4D43]' },
+        { label: '근무중', value: rows.filter(r => r.state === 'in').length, cls: 'bg-emerald-50 text-emerald-700' },
+        { label: '미출근', value: rows.filter(r => r.state === 'missing').length, cls: 'bg-red-50 text-red-600' },
+        { label: '지각', value: rows.filter(r => r.rec && r.rec.isLate).length, cls: 'bg-amber-50 text-amber-700' },
+        { label: '퇴근', value: rows.filter(r => r.state === 'out').length, cls: 'bg-sky-50 text-sky-700' }
+      ];
+      const sumEl = document.getElementById('admin-today-summary');
+      if (sumEl) {
+        sumEl.innerHTML = summary.map(s => `
+          <div class="rounded-xl ${s.cls} py-2 text-center">
+            <div class="text-base font-black leading-none">${s.value}</div>
+            <div class="text-[10px] font-bold mt-1">${s.label}</div>
+          </div>`).join('');
+      }
+
+      const badgeCls = {
+        missing: 'bg-red-100 text-red-700 border-red-200',
+        in: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        before: 'bg-[#FFF7DB] text-[#3B1C0A] border-[#FFE066]',
+        out: 'bg-sky-100 text-sky-700 border-sky-200',
+        off: 'bg-[#F7F6F4] text-[#8A7D73] border-[#EAE5DE]'
+      };
+      boardEl.innerHTML = rows.map(r => {
+        const first = r.cutoff.firstTime
+          ? `첫 일정 ${escapeHtml(r.cutoff.firstTime)}${r.cutoff.firstType === 'shuttle' ? ' 셔틀' : ''} · 출근 기준 ${escapeHtml(r.cutoff.cutoffTime)}`
+          : '오늘 배정 수업 없음';
+        const work = r.rec && r.rec.checkIn
+          ? `출근 ${escapeHtml(r.rec.checkIn)}${r.rec.checkOut ? ' · 퇴근 ' + escapeHtml(r.rec.checkOut) : ''} · 완료 수업 ${r.doneCount}건${r.assistCount > 0 ? ' · 수업보조 ' + r.assistCount + '건' : ''}`
+          : (r.classes.length > 0 ? `배정 수업 ${r.classes.length}건` : '');
+        return `
+        <div class="flex items-start justify-between gap-2 p-3 rounded-2xl border ${r.state === 'missing' ? 'bg-red-50/60 border-red-200' : 'bg-[#FDFCFA] border-[#EAE5DE]'}">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-[#1E1611]">${escapeHtml(r.staff.name)} <span class="text-[10px] font-bold text-[#8A7D73]">${escapeHtml(r.staff.role || '')}</span></div>
+            <div class="text-[11px] font-semibold text-[#5C4D43] mt-0.5">${first}</div>
+            ${work ? `<div class="text-[11px] font-semibold text-[#8A7D73]">${work}</div>` : ''}
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${badgeCls[r.state]} shrink-0">${escapeHtml(r.stateLabel)}</span>
+        </div>`;
+      }).join('');
+
+      renderAdminMonthly();
+    }
+
+    function computeMonthlyStats(monthStr) {
+      return STAFF_LIST.map(staff => {
+        const recs = records.filter(r => r.staffId === staff.id && normalizeDateStr(r.date).startsWith(monthStr));
+        const workDays = new Set(recs.filter(r => r.checkIn).map(r => normalizeDateStr(r.date))).size;
+        let workMin = 0;
+        let missingOut = 0;
+        recs.forEach(r => {
+          if (r.checkIn && r.checkOut) {
+            const diff = timeToMinutes(r.checkOut) - timeToMinutes(r.checkIn);
+            if (diff > 0) workMin += diff;
+          } else if (r.checkIn && normalizeDateStr(r.date) < TODAY_STR) {
+            missingOut++;
+          }
+        });
+        return {
+          staff,
+          workDays,
+          workMin,
+          classCount: recs.reduce((sum, r) => sum + getRecordClassCount(r), 0),
+          assistCount: recs.reduce((sum, r) => sum + getRecordAssistCount(r), 0),
+          lateCount: recs.filter(r => r.isLate).length,
+          lateMin: recs.reduce((sum, r) => sum + Number(r.lateMin || 0), 0),
+          nonClassDays: recs.filter(r => r.isNonClass && r.checkIn).length,
+          missingOut
+        };
+      });
+    }
+
+    function formatWorkMinutes(min) {
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      return h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+    }
+
+    function changeAdminMonth(delta) {
+      if (!adminMonthStr) adminMonthStr = TODAY_STR.slice(0, 7);
+      const [y, m] = adminMonthStr.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      adminMonthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderAdminMonthly();
+    }
+
+    function renderAdminMonthly() {
+      const listEl = document.getElementById('admin-monthly-list');
+      if (!listEl || !currentUser || currentUser.role !== '관리자') return;
+      if (!adminMonthStr) adminMonthStr = TODAY_STR.slice(0, 7);
+      const [y, m] = adminMonthStr.split('-');
+      const labelEl = document.getElementById('admin-month-label');
+      if (labelEl) labelEl.textContent = `${y}년 ${Number(m)}월`;
+
+      const stats = computeMonthlyStats(adminMonthStr);
+      listEl.innerHTML = stats.map(s => `
+        <div class="p-3 rounded-2xl bg-[#FDFCFA] border border-[#EAE5DE] space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-black text-[#1E1611]">${escapeHtml(s.staff.name)} <span class="text-[10px] font-bold text-[#8A7D73]">${escapeHtml(s.staff.role || '')}</span></div>
+            ${s.missingOut > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-red-700">미퇴근 ${s.missingOut}건</span>` : ''}
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center">
+            <div class="rounded-lg bg-[#F7F6F4] py-1.5"><div class="text-xs font-black text-[#1E1611]">${s.workDays}일</div><div class="text-[9px] font-bold text-[#8A7D73]">출근일</div></div>
+            <div class="rounded-lg bg-[#F7F6F4] py-1.5"><div class="text-xs font-black text-[#1E1611]">${formatWorkMinutes(s.workMin)}</div><div class="text-[9px] font-bold text-[#8A7D73]">근무시간</div></div>
+            <div class="rounded-lg bg-[#F7F6F4] py-1.5"><div class="text-xs font-black text-[#1E1611]">${s.classCount}건</div><div class="text-[9px] font-bold text-[#8A7D73]">진행 수업</div></div>
+            <div class="rounded-lg bg-[#F7F6F4] py-1.5"><div class="text-xs font-black text-[#1E1611]">${s.assistCount}건</div><div class="text-[9px] font-bold text-[#8A7D73]">수업보조</div></div>
+            <div class="rounded-lg ${s.lateCount > 0 ? 'bg-amber-50' : 'bg-[#F7F6F4]'} py-1.5"><div class="text-xs font-black ${s.lateCount > 0 ? 'text-amber-700' : 'text-[#1E1611]'}">${s.lateCount}회${s.lateMin > 0 ? ' · ' + s.lateMin + '분' : ''}</div><div class="text-[9px] font-bold text-[#8A7D73]">지각</div></div>
+          </div>
+          ${s.nonClassDays > 0 ? `<div class="text-[10px] font-semibold text-[#8A7D73]">수업 외 출근 ${s.nonClassDays}일 포함</div>` : ''}
+        </div>`).join('');
+    }
+
+    function exportMonthlyStatsCSV() {
+      if (!currentUser || currentUser.role !== '관리자') { showToast('관리자만 CSV를 내보낼 수 있습니다.'); return; }
+      if (!adminMonthStr) adminMonthStr = TODAY_STR.slice(0, 7);
+      const csvCell = v => {
+        let s = String(v ?? '');
+        if (/^[=+\-@]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const header = ['직원ID', '이름', '권한', '출근일수', '총근무시간(분)', '총근무시간', '진행수업수', '수업보조수', '지각횟수', '총지각(분)', '수업외출근일', '미퇴근건수'];
+      const rows = computeMonthlyStats(adminMonthStr).map(s => [
+        s.staff.id, s.staff.name, s.staff.role || '', s.workDays, s.workMin, formatWorkMinutes(s.workMin),
+        s.classCount, s.assistCount, s.lateCount, s.lateMin, s.nonClassDays, s.missingOut
+      ].map(csvCell).join(','));
+      const csv = '﻿' + [header.map(csvCell).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `하이치즈_월간집계_${adminMonthStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('월간 집계 CSV를 다운로드했습니다.');
     }
 
     function renderAllTasksList() {
@@ -1836,17 +2350,22 @@
         el.innerHTML = `<div class="text-xs text-[#8A7D73] text-center py-3">등록된 할 일이 없습니다.</div>`;
         return;
       }
-      el.innerHTML = tasks.map(t => `
+      el.innerHTML = tasks.map(t => {
+        const doneToday = currentUser ? isTaskDoneFor(t.taskId, TODAY_STR) : false;
+        return `
         <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F7F6F4] border border-[#EAE5DE]">
           <div class="min-w-0">
-            <div class="text-xs font-extrabold text-[#1E1611] truncate">${t.title}</div>
-            <div class="text-[10px] font-semibold text-[#8A7D73]">${t.target} · ${t.repeatType}${t.repeatRule ? '(' + t.repeatRule + ')' : ''} · ${t.startDate}</div>
+            <div class="text-xs font-extrabold text-[#1E1611] truncate">${escapeHtml(t.title)}</div>
+            <div class="text-[10px] font-semibold text-[#8A7D73]">${escapeHtml(t.target)} · ${escapeHtml(t.repeatType)}${t.repeatRule ? '(' + escapeHtml(t.repeatRule) + ')' : ''} · ${escapeHtml(t.startDate)}</div>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.done ? 'bg-emerald-100 text-emerald-700' : 'bg-white text-[#5C4D43]'} shrink-0">${t.done ? '완료' : '대기'}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${doneToday ? 'bg-emerald-100 text-emerald-700' : 'bg-white text-[#5C4D43]'}">${doneToday ? '오늘 완료' : '대기'}</span>
+            <button type="button" onclick="deleteTask('${escapeHtml(t.taskId)}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-100">삭제</button>
+          </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
-
     /* ==================== 10. 근태달력 & 기간별 진행 수업 리스트 ==================== */
     function changeCalMonth(delta) {
       calMonth += delta;
@@ -1868,19 +2387,23 @@
       const monthRecs = filtered.filter(r => normalizeDateStr(r.date).startsWith(ymPrefix));
       const yearRecs = filtered.filter(r => normalizeDateStr(r.date).startsWith(yPrefix));
 
-      const monthDays = new Set(monthRecs.map(r => `${r.staffId}_${r.date}`)).size;
+      const monthDays = new Set(monthRecs.filter(r => r.checkIn).map(r => `${r.staffId}_${r.date}`)).size;
       const monthClasses = monthRecs.reduce((sum, r) => sum + getRecordClassCount(r), 0);
+      const monthAssist = monthRecs.reduce((sum, r) => sum + getRecordAssistCount(r), 0);
       const monthLate = monthRecs.filter(r => r.isLate).length;
 
-      const yearDays = new Set(yearRecs.map(r => `${r.staffId}_${r.date}`)).size;
+      const yearDays = new Set(yearRecs.filter(r => r.checkIn).map(r => `${r.staffId}_${r.date}`)).size;
       const yearClasses = yearRecs.reduce((sum, r) => sum + getRecordClassCount(r), 0);
+      const yearAssist = yearRecs.reduce((sum, r) => sum + getRecordAssistCount(r), 0);
       const yearLate = yearRecs.filter(r => r.isLate).length;
 
       document.getElementById('cal-month-days').textContent = `${monthDays}일`;
       document.getElementById('cal-month-classes').textContent = `${monthClasses}건`;
+      document.getElementById('cal-month-assist').textContent = `${monthAssist}건`;
       document.getElementById('cal-month-late').textContent = `지각 ${monthLate}회`;
       document.getElementById('cal-year-days').textContent = `${yearDays}일`;
       document.getElementById('cal-year-classes').textContent = `${yearClasses}건`;
+      document.getElementById('cal-year-assist').textContent = `${yearAssist}건`;
       document.getElementById('cal-year-late').textContent = `지각 ${yearLate}회`;
 
       // 전체 근무자 보기 시 계정별 집계 대조표
@@ -1891,9 +2414,11 @@
           STAFF_LIST.map(s => {
             const sm = monthRecs.filter(r => r.staffId === s.id).reduce((acc, r) => acc + getRecordClassCount(r), 0);
             const sy = yearRecs.filter(r => r.staffId === s.id).reduce((acc, r) => acc + getRecordClassCount(r), 0);
+            const sam = monthRecs.filter(r => r.staffId === s.id).reduce((acc, r) => acc + getRecordAssistCount(r), 0);
+            const say = yearRecs.filter(r => r.staffId === s.id).reduce((acc, r) => acc + getRecordAssistCount(r), 0);
             return `<div class="flex items-center justify-between text-xs py-1 px-2 rounded-xl bg-[#F7F6F4]">
-              <span class="font-bold text-[#1E1611]">${s.name}</span>
-              <span class="font-extrabold text-[#F36F21]">이번 달 ${sm}건 <span class="text-[#8A7D73] font-semibold">/ 올해 ${sy}건</span></span>
+              <span class="font-bold text-[#1E1611]">${escapeHtml(s.name)}</span>
+              <span class="font-extrabold text-[#F36F21]">이번 달 수업 ${sm}건·보조 ${sam}건 <span class="text-[#8A7D73] font-semibold">/ 올해 수업 ${sy}건·보조 ${say}건</span></span>
             </div>`;
           }).join('');
       } else {
@@ -1914,6 +2439,7 @@
         const ds = `${ymPrefix}-${String(d).padStart(2, '0')}`;
         const dayRecs = monthRecs.filter(r => normalizeDateStr(r.date) === ds);
         const dayClsCnt = dayRecs.reduce((s, r) => s + getRecordClassCount(r), 0);
+        const dayAssistCnt = dayRecs.reduce((s, r) => s + getRecordAssistCount(r), 0);
         const hasLate = dayRecs.some(r => r.isLate);
         const isSel = ds === selectedCalDate;
         const isToday = ds === TODAY_STR;
@@ -1922,7 +2448,7 @@
           <button type="button" onclick="selectCalDate('${ds}')"
             class="h-12 rounded-xl flex flex-col items-center justify-center border transition ${isSel ? 'bg-[#3B1C0A] text-white border-[#3B1C0A]' : (isToday ? 'bg-[#FFF7DB] border-[#FFE066] text-[#1E1611]' : 'bg-[#FDFCFA] border-transparent hover:border-[#E2DBD4] text-[#1E1611]')}">
             <span class="text-xs font-extrabold">${d}</span>
-            ${dayRecs.length > 0 ? `<span class="text-[9px] font-extrabold mt-0.5 ${isSel ? 'text-[#FFE066]' : (hasLate ? 'text-red-500' : 'text-[#F36F21]')}">${dayClsCnt > 0 ? dayClsCnt + '건' : '출근'}</span>` : ''}
+            ${dayRecs.length > 0 ? `<span class="text-[9px] font-extrabold mt-0.5 ${isSel ? 'text-[#FFE066]' : (hasLate ? 'text-red-500' : 'text-[#F36F21]')}">${(dayClsCnt > 0 || dayAssistCnt > 0) ? dayClsCnt + '건' + (dayAssistCnt > 0 ? '·보조' + dayAssistCnt : '') : '출근'}</span>` : ''}
           </button>
         `;
       }
@@ -1957,16 +2483,16 @@
         return `
           <div class="p-3.5 rounded-2xl bg-[#FDFCFA] border border-[#EAE5DE] space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-black text-[#1E1611]">${r.name}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.isLate ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${r.status}</span>
+              <span class="text-xs font-black text-[#1E1611]">${escapeHtml(r.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.isLate ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(r.status)}</span>
             </div>
             <div class="text-[11px] font-semibold text-[#5C4D43]">
-              근무: ${r.checkIn || '-'} ~ ${r.checkOut || '-'} · 완료 수업 ${getRecordClassCount(r)}건
+              근무: ${escapeHtml(r.checkIn || '-')} ~ ${escapeHtml(r.checkOut || '-')} · 완료 수업 ${getRecordClassCount(r)}건
             </div>
             ${doneClasses.length > 0 ? `<div class="text-[11px] text-[#3B1C0A] bg-[#FFF7DB]/50 rounded-xl p-2 space-y-0.5">
-              ${doneClasses.map(c => `<div>• ${c.start ? c.start + ' ' : ''}${c.name}${c.absent ? ' <span class="text-red-600">(결석:' + c.absent + ')</span>' : ''}${c.makeup ? ' <span class="text-sky-700">(보강/체험:' + c.makeup + ')</span>' : ''}</div>`).join('')}
+              ${doneClasses.map(c => `<div>• ${c.start ? escapeHtml(c.start) + ' ' : ''}${escapeHtml(c.name)}${c.absent ? ' <span class="text-red-600">(결석:' + escapeHtml(c.absent) + ')</span>' : ''}${c.makeup ? ' <span class="text-sky-700">(보강/체험:' + escapeHtml(c.makeup) + ')</span>' : ''}</div>`).join('')}
             </div>` : ''}
-            ${r.note ? `<div class="text-[11px] text-[#8A7D73]">특이사항: ${r.note}</div>` : ''}
+            ${r.note ? `<div class="text-[11px] text-[#8A7D73]">특이사항: ${escapeHtml(r.note)}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -2020,7 +2546,7 @@
         });
       });
 
-      const daySet = new Set(matchedRecs.map(r => `${r.staffId}_${r.date}`));
+      const daySet = new Set(matchedRecs.filter(r => r.checkIn).map(r => `${r.staffId}_${r.date}`));
       document.getElementById('period-summary-text').textContent = `출근 ${daySet.size}일 · 완료 수업 ${flatClasses.length}건`;
 
       const listEl = document.getElementById('period-class-list');
@@ -2033,10 +2559,10 @@
         <div class="p-3 rounded-2xl bg-[#FDFCFA] border border-[#EAE5DE] space-y-1">
           <div class="flex items-center justify-between text-[11px]">
             <span class="font-extrabold text-[#F36F21]">${getKoreanDateLabel(item.date)}</span>
-            <span class="font-bold text-[#5C4D43]">${item.staffName} · ${item.workTime}</span>
+            <span class="font-bold text-[#5C4D43]">${escapeHtml(item.staffName)} · ${escapeHtml(item.workTime)}</span>
           </div>
-          <div class="text-xs font-black text-[#1E1611]">${item.className}</div>
-          ${(item.absent || item.makeup || item.note) ? `<div class="text-[10px] font-semibold text-[#8A7D73]">${[item.absent ? '결석:' + item.absent : '', item.makeup ? '보강/체험:' + item.makeup : '', item.note].filter(Boolean).join(' · ')}</div>` : ''}
+          <div class="text-xs font-black text-[#1E1611]">${escapeHtml(item.className)}</div>
+          ${(item.absent || item.makeup || item.note) ? `<div class="text-[10px] font-semibold text-[#8A7D73]">${[item.absent ? '결석:' + item.absent : '', item.makeup ? '보강/체험:' + item.makeup : '', item.note].filter(Boolean).map(escapeHtml).join(' · ')}</div>` : ''}
         </div>
       `).join('');
     }
@@ -2068,10 +2594,10 @@
           <div class="p-3.5 rounded-2xl border ${ds === TODAY_STR ? 'bg-[#FFF7DB]/40 border-[#FFE066]' : 'bg-[#FDFCFA] border-[#EAE5DE]'} space-y-1">
             <div class="flex items-center justify-between">
               <span class="text-xs font-black text-[#1E1611]">${getKoreanDateLabel(ds)}</span>
-              <span class="text-[11px] font-extrabold ${rec ? 'text-[#F36F21]' : 'text-[#8A7D73]'}">${rec ? `${rec.status} · 수업 ${clsCount}건` : '기록 없음'}</span>
+              <span class="text-[11px] font-extrabold ${rec ? 'text-[#F36F21]' : 'text-[#8A7D73]'}">${rec ? `${escapeHtml(rec.status)} · 수업 ${clsCount}건` : '기록 없음'}</span>
             </div>
-            ${rec ? `<div class="text-[11px] text-[#5C4D43] font-semibold">출근 ${rec.checkIn || '-'} / 퇴근 ${rec.checkOut || '-'}</div>` : ''}
-            ${dayTasks.length > 0 ? `<div class="text-[10px] text-[#8A7D73]">할 일 ${dayTasks.filter(t => t.done).length}/${dayTasks.length} 완료</div>` : ''}
+            ${rec ? `<div class="text-[11px] text-[#5C4D43] font-semibold">출근 ${escapeHtml(rec.checkIn || '-')} / 퇴근 ${escapeHtml(rec.checkOut || '-')}</div>` : ''}
+            ${dayTasks.length > 0 ? `<div class="text-[10px] text-[#8A7D73]">할 일 ${dayTasks.filter(t => isTaskDoneFor(t.taskId, ds)).length}/${dayTasks.length} 완료</div>` : ''}
           </div>
         `;
       }
@@ -2096,7 +2622,8 @@
       );
     }
 
-    function saveLocationConfig() {
+    async function saveLocationConfig() {
+      if (!currentUser || currentUser.role !== '관리자') { showToast('관리자만 위치 설정을 바꿀 수 있습니다.'); return; }
       const name = (document.getElementById('gps-name-input').value || '').trim() || ACADEMY_LOCATION.name;
       const lat = parseFloat(document.getElementById('gps-lat-input').value);
       const lng = parseFloat(document.getElementById('gps-lng-input').value);
@@ -2105,12 +2632,17 @@
         showToast('올바른 위도·경도 값을 입력해 주세요.');
         return;
       }
-      locationCfg = { name, lat, lng, radius };
-      saveState();
-      renderHome();
-      showToast('학원 위치 인증 설정이 저장되었습니다.');
+      try {
+        const data = await postJsonToSheet({ action: 'updateLocation', token: authToken, name, lat, lng, radius });
+        if (!data.ok) { showToast(data.error || '위치 설정 저장에 실패했습니다.'); return; }
+        locationCfg = data.location;
+        saveState();
+        renderHome();
+        showToast('학원 위치 인증 설정이 서버에 저장되어 전 직원에게 적용됩니다.');
+      } catch (e) {
+        showToast('서버에 연결하지 못해 위치 설정을 저장하지 못했습니다.');
+      }
     }
-
     function saveGasUrl() {
       const url = (document.getElementById('gas-url-input').value || '').trim();
       if (!url) {
@@ -2128,20 +2660,99 @@
       document.getElementById('sync-confirm-modal').classList.remove('hidden');
       refreshIcons();
     }
-
     function closeSyncConfirmModal() {
       document.getElementById('sync-confirm-modal').classList.add('hidden');
     }
 
     function confirmSyncGoogleSheet() {
+      // 팝업에 보인 URL과 실제 연동 URL이 어긋나지 않도록 먼저 저장
+      const input = document.getElementById('gas-url-input');
+      if (input && input.value.trim()) localStorage.setItem(KEY_GAS_URL, input.value.trim());
       closeSyncConfirmModal();
       syncGoogleSheet(false);
     }
+    async function postJsonToSheet(payload) {
+      const url = (localStorage.getItem(KEY_GAS_URL) || DEFAULT_GAS_URL).trim();
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    // 쓰기 요청은 큐에 넣어 순서대로 전송하고, 실패하면 보관했다가 재전송
+    function postToGoogleSheet(payload) {
+      const item = {
+        queueId: 'Q' + Date.now() + Math.random().toString(36).slice(2, 8),
+        empId: currentUser ? currentUser.id : '',
+        createdAt: Date.now(),
+        payload: payload
+      };
+      writeQueue.push(item);
+      saveState();
+      updateSyncBadge();
+      return flushWriteQueue().then(results => results[item.queueId] || { ok: false, queued: true });
+    }
+    async function flushWriteQueue() {
+      const results = {};
+      if (isFlushingQueue || !authToken || !currentUser) return results;
+      isFlushingQueue = true;
+      try {
+        while (writeQueue.length > 0) {
+          const item = writeQueue[0];
+          if (item.empId && item.empId !== currentUser.id) break; // 다른 계정 기록은 그 계정 로그인 시 전송
+          try {
+            const data = await postJsonToSheet({ ...item.payload, token: authToken });
+            if (data && data.authError) {
+              showToast('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+              logout();
+              break;
+            }
+            if (!data || !data.ok) {
+              // 서버가 거절한 요청은 큐에서 빼고 이유를 알림 (무한 재시도 방지)
+              writeQueue.shift();
+              saveState();
+              results[item.queueId] = { ok: false, error: (data && data.error) || '서버 저장 실패' };
+              showToast(`저장 실패: ${results[item.queueId].error}`);
+              continue;
+            }
+            writeQueue.shift();
+            saveState();
+            results[item.queueId] = data;
+          } catch (e) {
+            // 네트워크 오류: 큐에 보관하고 다음 기회에 재전송
+            results[item.queueId] = { ok: false, queued: true, error: '네트워크 오류' };
+            break;
+          }
+        }
+      } finally {
+        isFlushingQueue = false;
+        updateSyncBadge();
+      }
+      return results;
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      if (writeQueue.length > 0) {
+        badge.textContent = `미전송 ${writeQueue.length}건 (자동 재전송)`;
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+      }
+    }
 
     async function syncGoogleSheet(silent) {
-      if (isSyncingSheet) return;
-      const url = (localStorage.getItem(KEY_GAS_URL) || DEFAULT_GAS_URL).trim();
-      if (!url) return;
+      if (!authToken || !currentUser) return;
+      if (isSyncingSheet) {
+        if (!silent) showToast('이미 연동 중입니다. 잠시 후 다시 눌러주세요.');
+        return;
+      }
+      // 미전송 기록부터 보내고, 남아 있으면 서버 데이터로 덮어쓰지 않음
+      await flushWriteQueue();
+      const hasPendingWrites = writeQueue.some(q => !q.empId || q.empId === currentUser.id);
 
       isSyncingSheet = true;
       const badge = document.getElementById('sync-status-badge');
@@ -2151,26 +2762,34 @@
       }
 
       try {
-        const res = await fetch(`${url}?action=init&t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!data || !data.ok) throw new Error(data?.error || '시트 응답 오류');
+        const data = await postJsonToSheet({ action: 'init', token: authToken });
+        if (data && data.authError) {
+          showToast('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+          logout();
+          return;
+        }
+        if (!data || !data.ok) throw new Error((data && data.error) || '시트 응답 오류');
 
-        if (Array.isArray(data.staff) && data.staff.length > 0) STAFF_LIST = data.staff;
-
+        const isLatestBackend = data.codeVersion === 'v12';
         const ttMeta = data.timetableMeta || {};
         const diagBox = document.getElementById('sync-diag-box');
-        const isLatestBackend = data.codeVersion === 'v11';
+
+        if (Array.isArray(data.staff) && data.staff.length > 0) STAFF_LIST = data.staff;
+        if (data.user) {
+          currentUser = data.user;
+          localStorage.setItem(KEY_USER, JSON.stringify(data.user));
+        }
+        if (data.location && data.location.lat) locationCfg = data.location;
 
         if (!isLatestBackend) {
           WEEKLY_TIMETABLE = [];
-          timetableSyncLabel = `Apps Script 재배포 필요 (구버전)`;
-          timetableSyncWarning = 'Apps Script에 최신 Code.gs (v11)를 붙여넣고 [배포 관리 → 새 버전 → 배포]를 완료해 주세요.';
+          timetableSyncLabel = 'Apps Script 재배포 필요 (구버전)';
+          timetableSyncWarning = 'Apps Script에 최신 Code.gs (v12)를 붙여넣고 [배포 관리 → 새 버전 → 배포]를 완료해 주세요.';
           if (diagBox) {
             diagBox.classList.remove('hidden');
-            diagBox.innerHTML = `<div class="font-extrabold text-amber-700">구버전 Apps Script가 배포되어 있습니다 (응답 버전: ${data.codeVersion || '구버전'}).</div><div>최신 <b>Code.gs (v11)</b>를 붙여넣고 <b>배포 관리 → 새 버전 → 배포</b>를 눌러주세요.</div>`;
+            diagBox.innerHTML = `<div class="font-extrabold text-amber-700">구버전 Apps Script가 배포되어 있습니다 (응답 버전: ${escapeHtml(data.codeVersion || '구버전')}).</div><div>최신 <b>Code.gs (v12)</b>를 붙여넣고 <b>배포 관리 → 새 버전 → 배포</b>를 눌러주세요.</div>`;
           }
-          if (!silent) showToast('구버전 Apps Script입니다. 최신 Code.gs (v11)로 [새 버전] 배포해 주세요.');
+          if (!silent) showToast('구버전 Apps Script입니다. 최신 Code.gs (v12)로 [새 버전] 배포해 주세요.');
         } else if (Array.isArray(data.timetable) && data.timetable.length > 0) {
           WEEKLY_TIMETABLE = data.timetable;
           timetableSyncLabel = `시트 연동됨 (${getCurrentHHMM()} · ${data.timetable.length}건)`;
@@ -2179,9 +2798,9 @@
             const dc = ttMeta.dayCounts || {};
             const sc = ttMeta.staffCounts || {};
             const daySummary = ['월', '화', '수', '목', '금', '토', '일'].map(d => `${d}:${dc[d] || 0}`).join(' · ');
-            const staffSummary = Object.keys(sc).map(k => `${k} ${sc[k]}건`).join(' · ');
+            const staffSummary = Object.keys(sc).map(k => `${escapeHtml(k)} ${sc[k]}건`).join(' · ');
             diagBox.classList.remove('hidden');
-            diagBox.innerHTML = `<div class="font-extrabold text-emerald-700">최신 Code.gs (v11) 연동 완료 · 총 ${data.timetable.length}건</div><div>요일별: ${daySummary}</div><div>직원별: ${staffSummary || '-'}</div>`;
+            diagBox.innerHTML = `<div class="font-extrabold text-emerald-700">최신 Code.gs (v12) 연동 완료 · 총 ${data.timetable.length}건</div><div>요일별: ${daySummary}</div><div>직원별: ${staffSummary || '-'}</div>`;
           }
         } else {
           WEEKLY_TIMETABLE = [];
@@ -2189,69 +2808,94 @@
           timetableSyncWarning = ttMeta.error || '학원시간표에서 불러온 수업이 0건입니다.';
           if (diagBox) {
             diagBox.classList.remove('hidden');
-            diagBox.innerHTML = `<div class="font-extrabold text-red-600">시간표 연동 오류: ${timetableSyncWarning}</div>`;
+            diagBox.innerHTML = `<div class="font-extrabold text-red-600">시간표 연동 오류: ${escapeHtml(timetableSyncWarning)}</div>`;
           }
           if (!silent) showToast(`시간표 연동 경고: ${timetableSyncWarning}`);
         }
-        if (Array.isArray(data.tasks)) {
-          tasks = data.tasks.map(t => ({
-            ...t,
-            startDate: normalizeDateStr(t.startDate),
-            endDate: normalizeDateStr(t.endDate)
-          }));
-        }
-        const classLogMap = {};
-        if (Array.isArray(data.classLogs)) {
-          data.classLogs.forEach(log => {
-            const logDate = normalizeDateStr(log.date);
-            classLogMap[`${logDate}|${log.staffName}|${log.className}`] = log;
-          });
-        }
-        if (Array.isArray(data.attendance)) {
-          records = data.attendance.map(r => {
-            const recDate = normalizeDateStr(r.date);
-            const isInProgressToday = recDate === TODAY_STR && !r.checkOut && r.status !== '수업완료';
-            const clsList = (r.classes || []).map((str, i) => {
-              const parts = String(str).split(' ');
-              const start = parts[0] || '';
-              const name = parts.slice(1).join(' ') || str;
-              const matchedLog = classLogMap[`${recDate}|${r.name}|${str}`] || null;
-              const isDone = matchedLog
-                ? matchedLog.status === '업무완료'
-                : !isInProgressToday;
+
+        if (!hasPendingWrites) {
+          if (Array.isArray(data.tasks)) {
+            tasks = data.tasks.map(t => ({ ...t, startDate: normalizeDateStr(t.startDate), endDate: normalizeDateStr(t.endDate) }));
+          }
+          if (Array.isArray(data.taskCompletions)) {
+            taskCompletions = data.taskCompletions.map(c => ({ ...c, date: normalizeDateStr(c.date) }));
+          }
+          const classLogMap = {};
+          if (Array.isArray(data.classLogs)) {
+            data.classLogs.forEach(log => {
+              const logDate = normalizeDateStr(log.date);
+              classLogMap[`${logDate}|${log.staffName}|${log.className}`] = log;
+              // 서버에 반영된 수업은 기기 임시 상태를 정리
+              if (log.classKey && pendingClassStates[log.classKey]) delete pendingClassStates[log.classKey];
+            });
+          }
+          if (Array.isArray(data.attendance)) {
+            records = data.attendance.map(r => {
+              const recDate = normalizeDateStr(r.date);
+              const clsList = (r.classes || []).map((str, i) => {
+                const parts = String(str).split(' ');
+                const start = parts[0] || '';
+                const name = parts.slice(1).join(' ') || str;
+                const matchedLog = classLogMap[`${recDate}|${r.name}|${str}`] || null;
+                return {
+                  id: `${r.recordId}_${i}`,
+                  start,
+                  end: '',
+                  branch: '1호점',
+                  name,
+                  // 수업기록이 있는 수업만 완료로 확정 (예정 목록을 완료로 세지 않음)
+                  completed: matchedLog ? matchedLog.status === '업무완료' : false,
+                  hasLog: Boolean(matchedLog),
+                  absent: matchedLog?.absent || '',
+                  makeup: matchedLog?.makeup || '',
+                  note: matchedLog?.note || ''
+                };
+              });
+              // Q열에 없지만 수업기록에만 있는 완료 수업도 포함
+              Object.values(classLogMap)
+                .filter(log => normalizeDateStr(log.date) === recDate && log.staffName === r.name && log.status === '업무완료')
+                .forEach(log => {
+                  if (!clsList.some(c => `${c.start} ${c.name}`.trim() === log.className)) {
+                    const parts = String(log.className).split(' ');
+                    clsList.push({
+                      id: `${r.recordId}_log_${clsList.length}`,
+                      start: parts[0] || '',
+                      end: '',
+                      branch: '1호점',
+                      name: parts.slice(1).join(' ') || log.className,
+                      completed: true,
+                      hasLog: true,
+                      absent: log.absent || '',
+                      makeup: log.makeup || '',
+                      note: log.note || ''
+                    });
+                  }
+                });
+              clsList.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
               return {
-                id: `${r.recordId}_${i}`,
-                start,
-                end: '',
-                branch: '1호점',
-                name,
-                completed: isDone,
-                absent: matchedLog?.absent || '',
-                makeup: matchedLog?.makeup || '',
-                note: matchedLog?.note || ''
+                id: r.recordId,
+                date: recDate,
+                staffId: r.empId,
+                name: r.name,
+                checkIn: r.checkIn || '',
+                checkOut: r.checkOut || '',
+                status: r.status || '정상',
+                isLate: String(r.status || '').includes('지각'),
+                lateMin: Number(r.lateMin || 0),
+                distance: Number(r.distance || 0),
+                isNonClass: Boolean(r.isNonClass),
+                firstClass: r.firstClass || '',
+                baseTime: r.baseTime || '',
+                classes: clsList,
+                classCount: Number(r.classCount || 0),
+                note: r.note || '',
+                absentSummary: r.absent || '',
+                makeupSummary: r.makeup || ''
               };
             });
-            return {
-              id: r.recordId,
-              date: recDate,
-              staffId: r.empId,
-              name: r.name,
-              checkIn: r.checkIn || '',
-              checkOut: r.checkOut || '',
-              status: r.status || '정상',
-              isLate: String(r.status || '').includes('지각'),
-              lateMin: Number(r.lateMin || 0),
-              distance: Number(r.distance || 0),
-              isNonClass: Boolean(r.isNonClass),
-              firstClass: r.firstClass || '',
-              baseTime: r.baseTime || '',
-              classes: clsList,
-              classCount: Number(r.classCount || clsList.length || 0),
-              note: r.note || '',
-              absentSummary: r.absent || '',
-              makeupSummary: r.makeup || ''
-            };
-          });
+          }
+        } else if (!silent) {
+          showToast(`미전송 기록 ${writeQueue.length}건이 있어 서버 데이터로 덮어쓰지 않았습니다. 네트워크 연결 후 다시 연동해 주세요.`);
         }
 
         lastSyncTimestamp = Date.now();
@@ -2259,14 +2903,19 @@
         populateLoginStaffOptions();
         if (currentUser) {
           const updatedUser = STAFF_LIST.find(s => s.id === currentUser.id);
-          if (updatedUser) currentUser = updatedUser;
+          if (updatedUser) currentUser = { ...currentUser, ...updatedUser };
+          document.getElementById('header-user-name').textContent = currentUser.name;
+          document.getElementById('header-user-role').textContent = currentUser.role;
           renderHome();
           renderCalendarTab();
           renderWeeklyTab();
           renderAllTasksList();
+          renderAdminDashboard();
         }
         if (badge) {
-          if (!isLatestBackend) {
+          if (writeQueue.length > 0) {
+            updateSyncBadge();
+          } else if (!isLatestBackend) {
             badge.textContent = '재배포 필요';
             badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
           } else if (ttMeta.error) {
@@ -2277,7 +2926,7 @@
             badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
           }
         }
-        if (!silent && isLatestBackend && !ttMeta.error) showToast(`구글 시트 연동 완료! (시간표 ${data.timetable?.length || 0}건)`);
+        if (!silent && isLatestBackend && !ttMeta.error && !hasPendingWrites) showToast(`구글 시트 연동 완료! (시간표 ${data.timetable?.length || 0}건)`);
       } catch (err) {
         console.warn('Google Sheet Sync Error:', err);
         if (badge) {
@@ -2290,39 +2939,28 @@
       }
     }
 
-    async function postToGoogleSheet(payload) {
-      const url = (localStorage.getItem(KEY_GAS_URL) || DEFAULT_GAS_URL).trim();
-      if (!url) return;
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-      } catch (e) {
-        console.warn('Google Sheet POST error:', e);
-      }
-    }
-
     function exportAttendanceCSV() {
+      if (!currentUser || currentUser.role !== '관리자') { showToast('관리자만 CSV를 내보낼 수 있습니다.'); return; }
+      const csvCell = v => {
+        let s = String(v ?? '');
+        if (/^[=+\-@]/.test(s)) s = "'" + s; // 엑셀 수식 실행 방지
+        return `"${s.replace(/"/g, '""')}"`;
+      };
       const header = ['기록ID', '날짜', '직원ID', '이름', '출근시간', '퇴근시간', '근태상태', '진행수업수', '수업외출근', '특이사항', '결석자', '보강/체험 참석자'];
       const rows = records.map(r => [
         r.id, r.date, r.staffId, r.name, r.checkIn, r.checkOut, r.status,
         getRecordClassCount(r), r.isNonClass ? 'TRUE' : 'FALSE',
-        `"${String(r.note || '').replace(/"/g, '""')}"`,
-        `"${String(r.absentSummary || '').replace(/"/g, '""')}"`,
-        `"${String(r.makeupSummary || '').replace(/"/g, '""')}"`
-      ].join(','));
-      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        r.note || '', r.absentSummary || '', r.makeupSummary || ''
+      ].map(csvCell).join(','));
+      const csv = '﻿' + [header.map(csvCell).join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `하이치즈_근태기록_${TODAY_STR}.csv`;
       a.click();
+      URL.revokeObjectURL(a.href);
       showToast('근태기록 CSV를 다운로드했습니다.');
     }
-
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
