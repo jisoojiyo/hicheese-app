@@ -1215,6 +1215,9 @@
     function enterApp(staff) {
       currentUser = staff;
       homeClassDateStr = TODAY_STR;
+      // 수업 외 출근 체크는 로그인할 때마다 꺼진 상태로 시작
+      const ncChk = document.getElementById('non-class-checkbox');
+      if (ncChk) { ncChk.checked = false; toggleNonClassInput(); }
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('main-app').classList.remove('hidden');
       document.getElementById('header-user-name').textContent = staff.name;
