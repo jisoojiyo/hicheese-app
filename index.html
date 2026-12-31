@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -221,6 +224,7 @@
             <span id="home-class-count-badge" class="text-[11px] text-[#3B1C0A]">0건</span>
           </div>
 
+          <div id="home-holiday-banner"></div>
           <div id="home-classes-list" class="space-y-2"></div>
         </section>
 
@@ -609,6 +613,7 @@
             <button type="button" onclick="changeTtDate(0)" class="px-3 py-1.5 rounded-xl bg-[#FFF7DB] border border-[#FFE066] text-[11px] font-extrabold text-[#3B1C0A]">오늘</button>
             <button type="button" onclick="changeTtDate(1)" class="px-3 py-1.5 rounded-xl bg-[#F7F6F4] border border-[#EAE5DE] text-[11px] font-extrabold text-[#5C4D43]">다음날 ›</button>
           </div>
+          <div id="tt-holiday-banner"></div>
           <div id="tt-grid"></div>
           <button id="tt-add-btn" type="button" onclick="openScheduleAddModal()" class="hidden w-full py-2.5 rounded-2xl bg-[#F36F21] text-white text-xs font-black">+ 수업·대관 추가 (관리자)</button>
           <p id="tt-add-note" class="text-[10px] font-semibold text-[#8A7D73]">추가한 일정은 스프레드시트 '추가일정' 탭에 저장돼요. 담당자로 지정된 직원의 홈 오늘 수업에도 함께 표시됩니다.</p>
@@ -950,6 +955,50 @@
     let STAFF_LIST = [];
     let WEEKLY_TIMETABLE = [];
     let SCHEDULE_ADDITIONS = [];
+    // 한국 공휴일 (대체공휴일 포함). 공휴일에는 정규 시간표 수업을 불러오지 않음
+    const HOLIDAYS = {
+      '2026-01-01':'신정','2026-02-16':'설날 연휴','2026-02-17':'설날','2026-02-18':'설날 연휴',
+      '2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-01':'노동절','2026-05-05':'어린이날',
+      '2026-05-24':'부처님오신날','2026-05-25':'대체공휴일','2026-06-03':'지방선거일','2026-06-06':'현충일',
+      '2026-07-17':'제헌절','2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석 연휴',
+      '2026-09-25':'추석','2026-09-26':'추석 연휴','2026-10-03':'개천절','2026-10-05':'대체공휴일',
+      '2026-10-09':'한글날','2026-12-25':'성탄절',
+      '2027-01-01':'신정','2027-02-06':'설날 연휴','2027-02-07':'설날','2027-02-08':'설날 연휴',
+      '2027-02-09':'대체공휴일','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체공휴일',
+      '2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-07-17':'제헌절',
+      '2027-07-19':'대체공휴일','2027-08-15':'광복절','2027-08-16':'대체공휴일','2027-09-14':'추석 연휴',
+      '2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일',
+      '2027-10-09':'한글날','2027-10-11':'대체공휴일','2027-12-25':'성탄절','2027-12-27':'대체공휴일'
+    };
+    let HOLIDAY_CLASS_DATES = []; // 공휴일이지만 수업 진행하기로 한 날짜
+    function holidayName(dateStr) { return HOLIDAYS[dateStr] || ''; }
+    function isHolidayNoClass(dateStr) { return Boolean(HOLIDAYS[dateStr]) && !HOLIDAY_CLASS_DATES.includes(dateStr); }
+    async function toggleHolidayClass(dateStr) {
+      if (!currentUser || currentUser.role !== '관리자') return;
+      const on = !HOLIDAY_CLASS_DATES.includes(dateStr);
+      const msg = on
+        ? `${getKoreanDateLabel(dateStr)}은(는) ${holidayName(dateStr)} 공휴일이에요.\n이 날 시간표대로 수업을 진행할까요? 전 직원 화면에 수업이 표시됩니다.`
+        : `${getKoreanDateLabel(dateStr)} 공휴일 수업을 취소하고 수업 없음으로 되돌릴까요?`;
+      if (!confirm(msg)) return;
+      const data = await postJsonToSheet({ action: 'toggleHolidayClass', date: dateStr, on: on });
+      if (data && data.ok) {
+        HOLIDAY_CLASS_DATES = on ? [...HOLIDAY_CLASS_DATES, dateStr] : HOLIDAY_CLASS_DATES.filter(d => d !== dateStr);
+        showToast(on ? '공휴일 수업이 시간표대로 표시됩니다.' : '공휴일 수업 없음으로 되돌렸어요.');
+        renderHomeClasses(); renderTimetableTab(); renderHome();
+      } else {
+        showToast((data && data.error) || '저장에 실패했어요. 다시 시도해 주세요.');
+      }
+    }
+    function holidayBannerHtml(dateStr) {
+      const name = holidayName(dateStr);
+      if (!name) return '';
+      const on = HOLIDAY_CLASS_DATES.includes(dateStr);
+      const admin = currentUser && currentUser.role === '관리자';
+      return `<div class="rounded-2xl border ${on ? 'bg-[#FFF7DB] border-[#FFE066]' : 'bg-red-50 border-red-200'} px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="text-[11px] font-extrabold ${on ? 'text-[#3B1C0A]' : 'text-red-700'}">🎌 ${escapeHtml(name)} 공휴일 · ${on ? '수업 진행 (시간표 표시 중)' : '수업 없음'}</div>
+        ${admin ? `<button type="button" onclick="toggleHolidayClass('${dateStr}')" class="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-black ${on ? 'bg-white border border-[#E2DBD4] text-[#5C4D43]' : 'bg-[#F36F21] text-white'}">${on ? '수업 없음으로' : '수업 진행하기'}</button>` : ''}
+      </div>`;
+    }
     let ttBranch = '1호점';
     let ttDateStr = null;
     let records = [];
@@ -1079,7 +1128,7 @@
       const colName = String(staff.timetableName || staff.name || '').trim();
       const shortName = staff.name && staff.name.length >= 3 ? staff.name.slice(1) : '';
 
-      const rawItems = WEEKLY_TIMETABLE.filter(item => {
+      const rawItems = (isHolidayNoClass(dateStr) ? [] : WEEKLY_TIMETABLE).filter(item => {
         const itemDay = String(item.day || '').replace('요일', '').trim();
         if (itemDay !== dayKor) return false;
         if (item.empId && item.empId === staff.id) return true;
@@ -1450,12 +1499,13 @@
       if (!ttDateStr) ttDateStr = TODAY_STR;
       document.getElementById('tt-branch-title').textContent = '1·2호점 시간표';
       document.getElementById('tt-date-label').textContent = getKoreanDateLabel(ttDateStr);
+      document.getElementById('tt-holiday-banner').innerHTML = holidayBannerHtml(ttDateStr);
       document.getElementById('tt-add-btn').classList.toggle('hidden', currentUser.role !== '관리자');
 
       const d = new Date(ttDateStr + 'T00:00:00');
       const dayKor = DAY_NAMES[d.getDay()];
       const items = [];
-      WEEKLY_TIMETABLE.forEach(item => {
+      (isHolidayNoClass(ttDateStr) ? [] : WEEKLY_TIMETABLE).forEach(item => {
         const itemDay = String(item.day || '').replace('요일', '').trim();
         if (itemDay !== dayKor) return;
         if (isShuttleItem(item.title) && !item.hasShuttle) return;
@@ -1476,7 +1526,7 @@
 
       const grid = document.getElementById('tt-grid');
       if (items.length === 0) {
-        grid.innerHTML = '<div class="py-8 text-center text-xs font-bold text-[#8A7D73]">이 날짜에 배정된 수업이 없습니다.</div>';
+        grid.innerHTML = `<div class="py-8 text-center text-xs font-bold text-[#8A7D73]">${isHolidayNoClass(ttDateStr) ? '공휴일이라 수업이 없습니다.' : '이 날짜에 배정된 수업이 없습니다.'}</div>`;
         return;
       }
       const admin = currentUser.role === '관리자';
@@ -1721,6 +1771,7 @@
         `주간시간표 [${colName}] 열` + (timetableSyncLabel ? ` · ${timetableSyncLabel}` : ' · 자동 연동');
       document.getElementById('home-class-today-btn').classList.toggle('hidden', isToday);
       document.getElementById('home-class-date-text').textContent = getKoreanDateLabel(homeClassDateStr);
+      document.getElementById('home-holiday-banner').innerHTML = holidayBannerHtml(homeClassDateStr);
 
       const listEl = document.getElementById('home-classes-list');
       const rec = getRecordForStaffDate(currentUser.id, homeClassDateStr);
@@ -3118,6 +3169,7 @@
         }
         if (data.location && data.location.lat) locationCfg = data.location;
         if (Array.isArray(data.scheduleAdditions)) SCHEDULE_ADDITIONS = data.scheduleAdditions;
+        if (Array.isArray(data.holidayClassDates)) HOLIDAY_CLASS_DATES = data.holidayClassDates;
 
         if (!isLatestBackend) {
           WEEKLY_TIMETABLE = [];
