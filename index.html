@@ -372,6 +372,17 @@
 
       <!-- ==================== TAB 4: 관리·설정 ==================== -->
       <div id="tab-settings" class="hidden space-y-4">
+        <!-- 직원용: 내 정보 -->
+        <section id="staff-settings-section" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
+          <h2 class="text-sm font-black text-[#1E1611]">내 정보</h2>
+          <div class="rounded-2xl bg-[#F7F6F4] border border-[#EAE5DE] px-3.5 py-3 space-y-1">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold text-[#8A7D73]">이름</span><span id="staff-my-name" class="font-extrabold text-[#1E1611]"></span></div>
+            <div class="flex items-center justify-between text-xs"><span class="font-bold text-[#8A7D73]">권한</span><span class="font-extrabold text-[#1E1611]">직원</span></div>
+          </div>
+          <p class="text-[11px] font-semibold text-[#8A7D73] leading-relaxed">할 일 추가는 홈 화면의 '오늘의 추가 할 일'에서 할 수 있어요.<br>PIN을 바꾸고 싶으면 관리자에게 말씀해 주세요.</p>
+          <button type="button" onclick="logout()" class="w-full py-2.5 rounded-2xl bg-[#F7F6F4] border border-[#EAE5DE] text-xs font-black text-[#5C4D43]">로그아웃</button>
+        </section>
+
         <!-- 관리자 전용: 확인 필요 목록 -->
         <section id="admin-attention-section" class="bg-white rounded-3xl p-4 shadow-sm border border-[#EAE5DE] space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -585,15 +596,38 @@
           </button>
         </section>
       </div>
+
+      <!-- ==================== TAB: 시간표 (1호점/2호점) ==================== -->
+      <div id="tab-timetable" class="hidden space-y-3">
+        <section class="bg-white rounded-3xl p-3 shadow-sm border border-[#EAE5DE] space-y-2.5">
+          <div class="text-center">
+            <div id="tt-branch-title" class="text-base font-black text-[#1E1611]">1·2호점 시간표</div>
+            <div id="tt-date-label" class="text-[11px] font-bold text-[#8A7D73]"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="changeTtDate(-1)" class="px-3 py-1.5 rounded-xl bg-[#F7F6F4] border border-[#EAE5DE] text-[11px] font-extrabold text-[#5C4D43]">‹ 전날</button>
+            <button type="button" onclick="changeTtDate(0)" class="px-3 py-1.5 rounded-xl bg-[#FFF7DB] border border-[#FFE066] text-[11px] font-extrabold text-[#3B1C0A]">오늘</button>
+            <button type="button" onclick="changeTtDate(1)" class="px-3 py-1.5 rounded-xl bg-[#F7F6F4] border border-[#EAE5DE] text-[11px] font-extrabold text-[#5C4D43]">다음날 ›</button>
+          </div>
+          <div id="tt-grid"></div>
+          <button id="tt-add-btn" type="button" onclick="openScheduleAddModal()" class="hidden w-full py-2.5 rounded-2xl bg-[#F36F21] text-white text-xs font-black">+ 수업·대관 추가 (관리자)</button>
+          <p id="tt-add-note" class="text-[10px] font-semibold text-[#8A7D73]">추가한 일정은 스프레드시트 '추가일정' 탭에 저장돼요. 담당자로 지정된 직원의 홈 오늘 수업에도 함께 표시됩니다.</p>
+        </section>
+      </div>
     </main>
 
     <!-- 하단 네비게이션 (홈 → 근태달력 → 주간기록 → 관리·설정) -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EAE5DE]">
-      <div class="max-w-lg mx-auto grid grid-cols-4 px-2 py-1.5">
+      <div class="max-w-lg mx-auto grid grid-cols-5 px-2 py-1.5">
         <button type="button" data-tab="home" onclick="switchTab('home')"
           class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#F36F21] bg-[#FFF7DB]/70">
           <i data-lucide="home" class="w-5 h-5"></i>
           <span class="text-[10px] font-extrabold mt-0.5">홈</span>
+        </button>
+        <button type="button" data-tab="timetable" onclick="switchTab('timetable')"
+          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#8A7D73]">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-0.5">시간표</span>
         </button>
         <button type="button" data-tab="calendar" onclick="switchTab('calendar')"
           class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#8A7D73]">
@@ -612,6 +646,67 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- ==================== 팝업: 수업·대관 추가 (관리자) ==================== -->
+  <div id="schedule-add-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <h3 class="text-base font-black text-[#1E1611]">수업·대관 추가</h3>
+        <button type="button" onclick="closeScheduleAddModal()" class="w-8 h-8 rounded-xl bg-[#F7F6F4] font-black text-[#5C4D43]">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">구분</label>
+          <select id="sa-type" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold">
+            <option value="수업">수업</option><option value="대관">대관</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">호점</label>
+          <select id="sa-branch" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold">
+            <option value="1호점">1호점</option><option value="2호점">2호점</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">제목 (반 이름·대관 팀명 등)</label>
+        <input id="sa-title" type="text" placeholder="예: 초등반 보강 / ○○FC 대관" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">담당 직원</label>
+        <select id="sa-staff" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">날짜</label>
+          <input id="sa-date" type="date" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">반복</label>
+          <select id="sa-repeat" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold">
+            <option value="1회">당일만 (1회)</option>
+            <option value="매주">매주 같은 요일</option>
+            <option value="매달">매달 같은 날짜</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">시작 시간</label>
+          <select id="sa-start" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold"></select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">종료 시간</label>
+          <select id="sa-end" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold"></select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold text-[#8A7D73] mb-1">셔틀 (선택, 예: 1호차)</label>
+        <input id="sa-shuttle" type="text" placeholder="없으면 비워두세요" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DBD4] bg-[#F7F6F4] text-xs font-bold" />
+      </div>
+      <button type="button" onclick="submitScheduleAdd()" class="w-full py-3 rounded-2xl bg-[#F36F21] text-white text-sm font-black">추가하기</button>
+    </div>
   </div>
 
   <!-- ==================== 팝업 1: 개별 수업 업무 완료 & 결석·보강·특이사항 ==================== -->
@@ -759,7 +854,7 @@
     const DEFAULT_EMBLEM_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCACxALQDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAAcFBggEAwIB/8QARxAAAQMDAgQDBQUFBQYFBQAAAQIDBAUGEQAhBxIxQRNRYQgUInGBIzJCkaEVUmJyghYzY6KxJDRTksHhF0NzwtElVIOT8P/EABsBAAIDAQEBAAAAAAAAAAAAAAMFAAQGAgcB/8QAOBEAAQIEBAIIBQMEAwEAAAAAAQIDAAQRIQUSMUFRYQYTInGBkcHRFDKhsfAjQuEVUpLxYnKCov/aAAwDAQACEQMRAD8A2Xo0aNSJBo0aNSJBo0Z1FVmuQqcy64462A0kqcWtYShsDqVKOwGgTE01LIzuqoI6QhSzRIiUJAGTrik1WGySkLLqx+FsZ0hrs44qqb7sGxqau4nEkpVNWosU5o/z/ed+SR9dUKqs3RcuTd92zH2FdafTCYcUeh5fjX/UdZ6ax5Ys2Akc7n/EaeJh5JYC/MXpb6fndD+uvi9Z9urLVUuCkwnR/wCUuQHHv/1oyr9NUqX7QlIeJFIpd01YdlRKUW0H+pwp0uqRQKJSE4plKhxT3Uhoc5+ajufz1ca3a82mW9Tq29JYeYn48NKOYlOU8wznbSdU/MPhSgpRA1vlHkPeHiej8uyUpdXdVhb3j7d44XE4SY/D24VDt41Rjtfpk6+G+N10p3d4d1sD/DqzCj+Rxrpq1qtQ7Ep9ytTHHVSlpStooACM83fqd04158PrZRdNVkQnJS4yWmPF50oCt+YADB+Z1xR8upay9pVCO0rf/wBQT+nYcGVPZjlSSDbceEdMbj8GMftS1Lxgjuv3NuSkf8iif01ZLf48WJU30xhckBiQo48CehcNzPlhwAagK5ZtNgUuVPg3ZTpvu6SospADisHGBhR31S1UhFcdRT105uord+FLK2Q4VbZ2B0RUzMyywklQJ0orN9DWBJwWTmUFbS7DiKe0aZgXBAlModCsNrGUuJIWg/JQ21KNOtuoC21pWk9wc6x03ar1uzFKtup1i1JgOS1GcUGSf4mF5SR9Bq00Dixd9tLCbtpCapDT96qUVBDiR5uxj19Sg/TTKWx14HKuiv8A5V5aHzEKZvo880MyLjlce8af0ap1j3/QrppaKhS6lGnxVHBeYVnkP7q0ndB9CBq3oWlaAtCgpJ6EHY60UrOszQ/TNxqDYjvEIHGltmihH1o0aNW4HBo0aNSJBo0aNSJBo0aNSJBr5cWltBWtQSkDJJ7a/VrShJUogJAySe2lBxq4nN24wxTqbHFRrc7Ip1PCsc+Orzp/C0nz79B3wvn59MokACqjoPU8ANzB5eXU+rKmJTitxQpFowUB9bz0mUSiFBjDmkzFeSU9k+ajsP00hq0LgviQmXez6W4IVzx6DFcPuzXkXldXl/PYdhr1oFCnu1KVW6o+9WrgktlyXM5CeRsdUNpH920nyH11duHFXp9HuZp6pRmXYzo8IuOJ5izn8Y9Ox9DrGLmVTD4zrubZth/1Gw568Y3UphKJNkuKTmUBXL784rcSOnLMWOhDaSUttoSMJTk4AAHQabVZetnh+qDSzb7VSfeaDkiQ6ElRGcEjmB3yDtsNVLiVbCrcrIkQwf2dKPPGUncNq6lGfTqPT5as0qsWfetHhquGoqpdSip5VqG3N54JBBBxnHUHViTaVLqdaJAdFKE0pzpXjHU88maSy6AVMmtQmta7Vpexih3Q9Am1J2oUilPU+A4rlSlW6efvjsM9eUE40yabNpaeDlPm1eliqMQ18nglWMKCygH6A6qXEW46ZUYlPoVCSs06njCXFgguKxyjAO+MZ3PUnVXlXY/S7ccosurRodMWorW28pCMkkHqrfqB00NuYRKzDmU5swpYClbHTSgMFclVzkq1mGTKoG5NcoqNdakQ0azNhXBwcmSYFORT2Yjw5I6CCEcqwT0A6hROuLgM0pLlbmpbLim2m0JSOqj8Rx+g0lTxJt1iI5T27saMZaiVsMOrWhRPmEgg9Br6pvFCh0xSvcrrXAK8FRBdaB8s5SBo6Zp0zDcwppXZFDbv084CqRbTKuyyHU9pVRU6C1jvtDTvwRzR+dVhO0KSXU5lEDk75TkbZOuzgbS0u1eZWn8JZhNciFKOAFq6n6JB/PS9PEE3NCEH+1keqMhYWGxIQo8wzg+ffVws28oNJob1AqtHMmDIUovLacKVqCtjkHrsANiNDafZ+OS65YAbgC+2g+sdvS0wMOUy3ck7Em29Mx+lYtF9VOuQabIFx0KkVKE8VIhy2lDLalZKMg77Dyx00p4sd+S+hiMy6+8r7qG0lSj8gNT14vUEpis25OqDkNQLi40hRKWV9AEg98Z8/nq38Mof9l5cOoVYx0M1uOlER/m3bX97kVnpzDG/TIA18eQZ+bCCrsjU1BpXnQVvYVj4w4nDZIrCe0dBQitOVTQ0uaawm6pbU2l1w1ejvy7ZuBIyX22ykPD915o7OJPqM+umRwr4vOv1Rq2rrjNUivL2aSFH3SoY/Ewo9FfwHfyzqev2cFW7UKNdamlVuKsO099DPKH2yoAFJHfHMFDbp30nq5SoFZp64NQYDrSjlJBwpCh0UlXVKh2I0J8/BvABRtof3J5H2NuEciTRirBcKcqvoeY99Y1rCltS2fEaV80nqk+uvfWbOE3EaqUCtRbSvGaX1vHw6TWHNhMHZh/sHfJX4vn10XAltTGA43seiknqk+WtXhuJiZ/Tc+f6EcR6jaMVOyS5VZSoR0aNGjTeKUGjRo1IkGg6NR9dnCFCUedKFqBAUTgJHdR9ANBmH0S7SnV6COkIK1BIikcZ7+hWhbrstxCpLhWGIkRs/HMkq+40n0zuT2AJ0i7OoNYqtdcn1Jaahc9YWPeXQcJbHZlv91tA/PGdeEyrrvy9HrtcKjR4JXEoLSuhTnDknHmsjAPZI1LMuOMuodaWptxCgpKknBSR0IOvP5yaU46S5qfm5D+0d2/OPQsGwzqWet/cRav3/NoYdgRbkte+lUX9nB9MgASNvhLQOzqV46DPTv0xnXtxJsZpCXq7biUOxgpXvMZkhXhkH4lJx2B6p7ambJvEXRSnaBUJqoFWcaLbUpvALu3VPkrzHfqPRau1Cq28qqUSLVUmO4stvqYXlC8dVJPbI2JHqDpi8qVblEpupCq0NqpPD3ivLpnHZ1S7IcSBUXoocfaJI3kt+xFW3PhiWtJCY761f3aB09SodB6dfVfPVhb9YFBt+mzK/W1DPuMFPMWx+86s/C0n1Udd9l27XOJ8x1FGluUa04yy3NrYH2kkjZTUXO3oXDsO2Ttp6WtR7fsyiiiWfTGqfEG7joHM6+vutazupR8z+mq6mUpbS9iCtBQJ/cREmcUalVLakU1JNSdgYWNG4OXNUkJk35dyaEwvf9l0Ld3HkuQoE5/lTj11cKFwx4WUFaXYVlQ6hJHWVVCZTqj55cKv0xqyqJUoqUSSepJ3OjVJeOOI7MsgIHdU+ZhI6XXzV5ZV9o6YkpmEgNwKZT4iB0SywEgfljXq7U3Xk8r8eK6k9QtoEa4dSAnsikGH4Hx9ObbHXr89csYnNOlRcfKaAkczwgC2UJpRNY4apw24e3TBbdrFmUKQtxOS4mGlDgPotOFD89UC4fZ/iwUF+xruqNCXn4IVQWZsNR7Jws86foo/LTIg1GTDBS2UqQTnlUMjXxOmvzFAvKHKOiUjAGnK+kMquVAcRmXTQi1eNY4ZbmGXKtroIzlcJuSyZKY1/wBDNNZUrkaq0RRep7p7ZXjLRPksDTDtW94KKGzRrhpjdXpjeFxlpIKkDqMdiPIg9Nt9MlMkLiuQprDU2E8kodjvpC0LSeoIOxHodtJy++Fku1mnrj4aMvTqMCXJ1tlRUtkdSuKTuPPwjsfw+WgS3VP1ckTlXS6Deo5cfzSHiMTDwDM+KjZQtQ+kSN8V9287hje4QXUpSnwI7WOZxZJyScf6dsauVKtO37SoBm3ahMh+YRHWQgrRHC+wI6Ed1+m3qt+FN6QIU2PXoaW5sF9JbcPL9ogZ+LGd0rB6p+nlpjXVXXaOt+Y4+1cFv11pSmWXXBlpeOg78nTp09D1JKKbPWTL93K3qLJ5kb8OUWp5LyS3KS4o3S1DdW5AOx35wuuKdisxELps0e+UicnmiyEncjqCCOi07EEfPUxwGv6ot1BdmXNJL1ZhNc8aSrb9pxBsF/8Aqo6KH189ViRKkPtstPPuLbYTyNIUskNpznAz0GoK5YEyQ1GqVHe93rdMdEqnP+Tg6oPmlY+Ej10sTMoD36fZFaj/AIn22PKL87hi5iWAcOZY30r/AD6xsJlxDrSXEKylQyDr70v+DF6RLvtWFU2EloSEkOMKPxR307ONH1Bz9MHvpga3khNiaZCyKEWI4Eax5w80WllJg0aNGrsCg0hfabuWQqlx7Upj5bnXC8qGFoO7MRIzIc9Mj4R/Np31d8x4DrifvY5U/M7ayhWp39o+K9wVnm54tK5aLB8vg+J9Q+azj+nWZx6aopLeyRmPfon638Id4HJ/EPiun5WPeHHYhxGYkZsNMMoDbaB0SkDAGvXRo1jCSTUx6YBQUEfqVFKgpJIIOQQcEa57XtqTxMut+3WXnIts0wg1+Y2rlLpO4iNq7EjdZHQepGuG5pk5iLHg0doPVmpyEQac0e7zhwFH0SMqPoNP+07agWJZcC0KYoueAjxJkg/fkvq3W4rzKlb/ACwO2m8g22w0qceFQnQcTGcx6fU2BLNHtK1PARD8S76tfhtaMcvMiJTI4Ean0+IgBbpSNkoTsAANyTsB13Oq5ZHGnh/dXhss1hNMmr2EWogMqJ8kqzyK+h0tvaVRDVxvsD+0wJtlXhpfCiQjl94+2z9C3n01Fe07b1kWrxBRTptky6fTJ0cPx6rTH0oLis/GA0R4agk4yPhVuDnBGrAw/wCPZEy7UqVqRS3AUO3deMyjIghsRpK4K7RrfpaqpW6nFp8If+c+4EpV6J/ePoMnSlrftLWDBkFmDFrFTAOPEbZS0g/LxFAn8tLjh/wgpd1IjVNy9na1bbGUxmGkrbeQrqptSVEhrtnl69vPTGqb/D/h+EUml2w3MqakBSIFOge8SVA9FLUQeUHzUd+w0q6mTaX1QCnF8B2QO+t4tBokVJj6ovtLWBNeS1Ni1mm5P944wl1A+fhqJ/TXdcPtEcNqWeWLMn1dWM/7HGIQP6nCkaXV6VOvVikTDN4EBMZTC+WQvlD7PwnDnwpBHL1+mqlwXeqsOgmTS+FDN0OF9Wam7joAPs08wIGPTz1cTIyqmy7kIptnTTzj5kvSsNiH7T9kuvhEii12O2T98BlzH0C86aNj37aV6NFVuVliW6kZcjKBbfQPVtWFY9RkeuldTbttqpuIo96WK5bj7xDaE1KnoVGcUdgEuhOAT2zj56hb+4JUhCzXbTqwtd+Nlx0rcWGG0AHmUlQPM3gZ2BI+WqS25Mq6taS2Toa5gfL0j6WTSoNYdF6cQrNs9BFfr0WO+BkRUHxX1fJtOT+eNRHCfjVbF616RTaP75CnNJK2mpiUp95bH3inlJ6d0ncDfzxmOyaZZku+6VQKVR6pfM6bLQ24884YrCkk/GtDYytQCcq5nFAYG40y+KVEoNA9qqyaPYsRqJJjiN783HSEpB5lE5A2B8Hr6EabNYMltpTqSQUioUbX5DXziusprkN6xeuNlmfsKRI4nWlFV7i4ea5aYynqO8ttI/GnqsD7w36g6r0eQ3KjMvsPB5hxAW0tJykpO4I9D11oGnSEsPFLiQuO6OR1ChkKSfMazzXrdPD7iHMs9sEUWahVRoKidktFX2scH/DUcj+FQ0F5ScQlviUii02UOPOHOBzxZc+FcNj8vtHRo0aNJY18fXC6qrtTiqqm85RTLoy4yPwtVBoZOPLxED6lI1qaE+mTFbeT0UnPyPfWO74iyX7eclU8lNRpy0T4Sh1DzR5xj5gEfXWneF1fj3DbEKqRSCxOjNy2gOwWkEj6HbWnwKaKXgDoqx7xofEW8IwPSSTDbudOhv7xbdGjRrZxlYqnE2st0S2plTdIDcGK9LVn/DQSP11l7h/Fdi2fTzIyZMhsypBPUuOkuKJ/5tOP2sZimuF1bjtqwuWiPBTj/GeSk/oTpcIQlpCWkgBLYCR6Aba8/wAYdK3nDxVT/ED1JjddF2QEqXy+8fWjX6UqSgLUlQSeiiCAfrr5KkpBUrZKdz8h10moY1tQYneAVGFxcX6lX30hcO1owiRc9DMfHM4oeqW8J/r06KvCkx3lPOkOJcUTzjz8j5ap/sm08scH4tXcH+0V2bJqbpxufEcKUf5EI00qkhLkB9K+nIT+WtxNYOh3D0taFIqO/nHl01PKcnVubE08ISPHOwG+INkO01oNpqkZRfp7i+niYwUE/urHwn1we2lhYNYPGLhFUOE9yrjRbooCUOxKhNaU4UMNOJQtXwnPioSS2d8KBT131dPaZv56zrLRTqU6pFarJUxHLf32W+jjg/i3CU+qvTXxwrsJjhraMGmOxUvXbWEIm1lZP+5Rt+Ron+bYJ/GsLPRGyjB3X5aQdeN0gEgfm1fWDuhKlJSda2iW4dWZAtKhN0GhtyJHxlx1xYy4+4cArUBsNgBgbADHrqzTqPXmIT70OkrXI8MlCXMoStWNgpSQSB64OuKa3WKhRp9Mti410KvAIfhvoDakrcSFcrLoWD9mvcdtwDvjBz7G9o3jRbFxLplyNRZkplzw3oE6nBl3PkC3yn5EAg9s6pYdgzOItfEPOHMSa8u/7xYdmHULyIAtxi6XBb3GKotSVrvGgU1strBhxYKinlwcpKlpKicbZ1SuCFA4jyLEiT7avCnU2mredLUORD8UFQVhRUeXuR560oxW3bqs2BclQtqo23UnXPDdhzUcqyOUK5kn8SdxhRAPUEAjXparEJmS44uGXWosdx9EWO0Cp1Sd+VKBjJO+B3OuXkvMTP8ATwEnMRQ5RSl9Rx/N4+oeCmuuNbRCWhTLyl0gpuCnQnZAVgOU8LLLqf3uVwDlOe2SNdNeoqn6fIp1YgLMWU0pl1txJAWlQwRn5aSfFX2l+JUS4pFHpdvtWn4K+VLM6L4ssjsSFfAM+SQR6nTJ4XTuIcyzl3JxNuCSZFSQG4NKdjNR0MM86SH3AEghaiMJBxgHzO1ie6PS8uyp4OEKF9KCvADW5gbc08pQBSKHzitWxSaB7PNt3PfBcj1h+YpqFRWnWiJLbigtRaWvPL4ZwFFQAJCDnfA14ezJaNSnTJ3Fe6nTJq1aUtURS+oQs/G7jtzY5UjskeumFV6XR7hju2tc8Xmo1XbEX3lJ+KNLKvsFfwnOQlX72En74yreAdVq/D3iRVeDd0u5CXlrprh2SV45vgz+BxHxgdlAjqTqyuYmZzBw4Nd+YGv53xwUpQ8ob+kaI1SvaHpLlV4VC44jfPVLSkJqLJA+JTA2eR8i2Sf6Bq667KZHYnIl0uUnnjzY62XUH8SSMEfkTpPgT2SbDZ0X2T46fWPjxKAHE6pNYz1HebkR25DKgpp1AWhQ7pIyP0OvTVf4fpej2y3S5JJfpch+nOZ65ZcUgfoBqwpSpSuVKSpXkBk6C80WnVN8DSPRWXQ40lziKx+bdxkdx56uXspTzHoEy3XFZNEq0iEkH/grPitfTCyPpqmkYJB2I6g9tSXAuSYXFa6oQOEyoUGoJH8SSppR/wBNHk3S2Sr+0hXkR6Ewl6QNByWCvy8ac0aBuNGvTY82hCe1eoqoNNY7PXFT0H5AlX/TVWcrMG2zQVPtIcqVwVJUKCpxIU3EQgDxJCgQQcFaRuDgcysHA1aPavTiiUt4jZq5ICj6ZKk/9dRESqVaDSYlUtuis1q4KC867HgKWEOSWHceKGjgkrA5vhG5CgRnlwcXKpbVPfqf3Lp319o1jCnE4WvquIr3U96V5R8RXkxLtuks8cJFfcgRkvJo77yHWF8wKlNoSSoLIwAAArHMArfcViuVeBWOG6Lzo8cxItRpslwxic+7PtBSHGx6A4I9FAdtSlOqNPt2VF4iWRZVWql/3CtaJ9KcZUlthT3xrwNy0EqSBzbcwzzcucjz4hNIRY71BaRHDzNPlLlCOQpsSHUZWlKgAFcvKkFQG6uY6Z40losgr1qKeftA8CU6JghGlDXy96Uh+cGmI9L4Q2fFK0NpRRIn3jjJLSSf1OpSt1RpbCo8ZXPzbLUOmPIaqtjyEzeEdkzEHKV0WLv6+Cj/AONd2lmO4080tUqgUFBfehEKpeWSr9RUZXvi67dV7WcefeL7qaDbzzbKUoZLv2jaeYZSO3ir5j6J09K/Fmp41VCJBr778SVSjWanHdjtFLeOWPFbQsDnAJDqsE46nHxHSU402jRHPaWtCnxYhaVXpceRUcrKkuqVI5SQD0ylByB1J026jd1rWtx54iC8qzHpLEylUpEJ17J5kBLmQkAEnC1ZOOnU6ZyraZjDOrSLFNPGnvBHVZXUqG3vEBw9uGPU7juNltLj8lVVkeMpOOSMwzysshRPdRQshI3+8TgaYNEupyowGKnT5bU2MFLbjylxwrPIopVyLUMqAIIyCR5HS14uWseG/DC636cp1RrMwynJCFDJS+4hKwlXYBJIGenNq08KKRGp9VhxKPa/EW06c859vSak0iZTFDHVJKlqaP8AEkp9QdI5LCHnlOKaWpsig32A15cPWLcxMthKSQFAxYp02VOe8WW+t1Y6Z7fIdteTTjjLiXG1qbWk5SpJwQdKT2vKXxKoFwIrVuSKnHtIx0AmmrUBHdGecu8vxAHYhR+Htseqy4Jr4u3leUKPb9YrcmM1IQZsiS8tcVpvmBV4hVkHKc4SPiPbz1WX0YnFLzKcBV4/eCom2i3UC0a5VXKo8pBUUPvNgltXuyVuDG/w7E5+Wl/fVyUypWLKqSpipVPqcd1n9oJVlLDhSQ2XM7p+0ATnHwqxnGr3xZpgZYjwYrF6mnutK94iWvGQl2RvsHJCiFITj8KVJz56T3DSkRqrcd9WDCtaq2/SXWo4RSp7ocfYW8yUrUTzKwVAJc3J331anMHmWWUuvulZSRa51NLc/wApAJaZaWo5EhIidnS59f4e2lUjWXaZTrgkRadV3GY7bjiPeWvs3ElwEJxICNxuMgg7ao3tmXBQoXEy35VGmvruu30NioLLPKFAcrrRKhsVbqyB2X6Y1dOK8+0bT4QyOGFPr8eTc8B+lNtwwT4wUH2VII2AUcDmOOme22qt7U9t0qZ7T1qMT2FOQ68xGamoQsoUrDq2juNwccu/pp/JsCVkchTTUkd5P1pFcr6yYzd9PpGhqXJTUoUSXHGUy2kOtj0WkKA/XVsptKbiFLy1FbyR1zsNV23mY0B2DGZbS1GjhLTaB0QlI5Uj6ADV0O6TpP0ZkmHcz6hUg25b1gM84pNEjSMn0qnOSeKl6URgpQXbqdS2T0T4oQsn5DmJ17Luml1+wLjqNFv16w6bSJbkeI4yoJk1BTewWSMKWFk9ASQdgEgEq+aRUfdOL151gI8RDN1OZSDjmDaG0KH6Ea7ammJNdj8Nrttl5VguPKqFPrlO+66pIyGyUgeCvmUoqGebORgg500kUtGbfI+av0/3rDjEVO/By4Py0+v+tPGOqoVWmtXDbdlSLn/td+3IyxTa8VoW4h9KeZCHFp+8F9OXJxkHCcHmi+Gai3xzwMjx7ad5v6JCCP8AXUpa9YlF2JA/ssabZtmuLbos+WOR6oOpP2YQgjc7fE4k4xzEnKuURXDVKnOOiDnPg208Vf1SED/ppfjoaDlU/MUmvpHUiXTIOBXyginfv6Rqhk5ZQfNI0aGBhlA8kj/TRrXI+URlDrCW9rOKpfDKrS0DKoaos4f/AInkk/pnS9Q5kpdbURnC0qBwR3BB0/OLNETXrUqFKWMpnwn4hz5rQeX9dZnsOaufZ9LfeyH0sBl8HqHG/gUD9U6wOLNlDzg4Kr/kAfQxuui7oKFIPD7Wi3SK/XJEcx5FZqDrKhhSFSFEKHkd9/rqMWhLiFNqHwrBSfkdtfujSlTi1mqjWNUhpCBRAA7oYvs6yzO4C0yEskyKFJfprwPYtOqA/wAikHVw0qfZ7qiKTxLuG0JKuWLcUcVSFk7eO2A2+kepTyL/AKTpsPNqadU0sYUk4OmWPI60NTSdFCh7x+fSPO1NFh9xk7H6GM7+1VDrlFvG0OIdEiLkOUtRSpQZU4htba/FbKwPwkFQ7dOupig0xfHb2fLguq4qRS5N5MtSoUGexG5HOVrldQkDJAJJUnbsfU6btzQFVW2qrS0H4pkJ6OPmttSR+pGln7A1YQuxq/bDxCJdOqXjqbP3uVxAT09FtqGnXRqaLzJZV+31itNjKnONRDCsmLS+Lns50iLVMqaqdIRHfWndTbyE+GpQ9QtGdZ9ot01jgzfJs657dq93VyO6hVMkRrilpQ+hezQEclSDnGOXHUYwep05wvtOTZlSuKmw1sLtuZONQpqEr+OM47nx2MfuBaeZJ/jI7b589u+myqTeto3pT1lh8tKYS8jqh1hwOtn5/Gr/AJdaJaAntjXeKjKgpZb2MV3ix7SnEGpNVK2Bb0O10uIXGlsvIU7KSlScKQSsAJJSf3c76pPBzjfd3DCA5S6S1TptJceMhcSU2RhZSAVJWkhQ2SOuRt01Z+HbDN3SK7elwUyC/LrNSW9yLaC0Ixurl5s4HMT+Wu+5LMpLllz4MWmQ0yxGWpp5DCQvmBKhvjPppE9jSG3y2a2NKxpmMCK5cLtcVpEtxM44VGuMwqbV+GNco9emMJTAcFwSoiFhxWELShsI8RJUdidvXT19nnhi/wAPbafkV6cajclTcD9RkqcLnKcYCAtW6uUdVHqc9tZO4QS6rxO4+2SmqBC26Y3GbQ2kHlbjQ2+ZI37lSQT6rOtycRIddqVlVOmW28xHqk1n3Zp95RCWA4Qlbu25KUlSgO5AG2niEhztKvTSM1Mfp0bTausIXhbQqTc0XiJxiqtFg1KSaxJmUBctsqDaYiFeGsHyKgAf5PTSo4f168uMnGq1K7cLCHkUcBbsmPFLbSW21KdAUd08xUpKfy27609xGRRuGfs21an0vlRCgUVUGJlQy4txPhpOe6lLXzH1J0vPZGpjtO4Nx3nAUifNfkoB7oBDaT9fDOlWOTRlZU01NvODylFkq8obupyk1NaIz7kxxIjxWi4t1XVKRuc/QHUJqp8f6y7QOD0qmw1lFWuZ1NKiAH4gHdlq+SWgs59RrLdHesE1mSaJAJV3f7g0ygLAQBUk0EJawnnJ1CcrTwIdrE2TUlZ6/bOqUn/LjVrp1UqVOKv2fPlRef7wadKQr5gbHUdBjMwoTEOOnlZYbS02P4UjA/017aqvPqW8p0GhJJj0VqXSllLShUAAR7zpsye/486W/KdxjnecKyB5b9tdHBGOZnFy55gGUxKbChA/xOLU4R+QGuADJx56t3srQjKp1VuJSdqxWnn2z5ssgNI+mUq0WWQp0kHVVB5kegMKMecSzKhIt/EaAAwMaNGjXpsebRxVpkv05wJ+8j40/MaydKg/2d4l3NbvLyR5LwrEAdAWn/7xI/lcB/PWviMjGs9e01QHae1BvWEypb1AdJkpSN3IDuA6PXkOFfQ6y+PStVpcGihl8dU+o8Ye4FOfDviunpvHPZlo1K6HXDEWyzHZUEvPOK+7nfASNycfIeumCizLQp7bVCecckVKqMOCNMcGUhSRn4cfCk9Djcnz0ooNRkIhuCFNdTGloSV+E4Ql1PVOcdRv+urPQqhcFcgUy26XFbcep7/vEeTnCmQDtk9AkZ9c7DSeQflkDIW6rPG9b6AbW34xrMTl5tw5w7lQOFqW1J3vtwih3fDrFJmx6rS2+S4Ldme9RkH8akbONH+Facp+o1oWj1qmXlaVNvCiL54c5kLUk/ebV0UlXkpKgUn1GqDeNjXREafrc6QzUVffkraUStHqQQMgenQapPD67Twuul9ybzKsqtvAz0gZFNkq294A/wCGvYLx0OD87LDVUqkJgFIVdJOx2/O+FuJtJm20zsuQpSbKpD01nS/OEd/Q+JdRqnDapGmU64G1Cc63M8D3fnUFOIVj4igqHMOUZ3I276XqERDaESoriXobwC23EK5hg7jcdRjoe+vCIwqTJQwkgFRxk9tJWTN4dNFtI7RtTjXSE4WhaM20ZkosDjVwIlSTbjTd1W699s82G1ONhWPiWUA+I0rzUMggAnfpbbsrp9oT2Z6nUo1PaZuOgyhJchMKK/iQCTyZ3wtpSsD94Eb41oOdRW2oqnWXFKWgZIVjB89ZNqMa9eBvF2dVrGoL1YotdaV4cRDLjjQJPN4auQZSpCiSk90qx5410nOTDTnw87QEioPH+YrEIeGdvURXbNfTZvB6gXdJlKmUiqS5UaQ02tBciPpWrwylOQSlaEnI7EA/i1P2RXoPEuvC2aHIkQWjHdkVCa6UNqYjoTv4eScrUopSPIEntrrt7jRYkCsutcT+C1KplW5ypciJSm+Yk91NOgKz6gqzqSvbjrwSkNAUXhbFr9SUMNe9UphhGe2ThSz8gnRlYZKOOh8/wYYJxadbZLCR48Ii/YzpUW2aBdXFuvANU2nw1RYzhH3+XC3ijPXcNoHmSRoqPE3jbxno7lHtm3maJRpalMyJrClpSUZ+JCn1HYAbKCBk7jvjUReF18VuJlGpHDhNhN2xT5ElDmIkB5hgtjdPNzDlS2nPOQOpA2zrSVnW/Ata16fb9NTiNBZDaVEbrPVSz6qUST89VMVxgSbaUMkEmKaGcyitwXjN1R4GcUWkQrNZuVM+03ZKH3VCQUtRVAYUvwVnOQCrATkE4zg9NN0OmQ6LRoVIpzXhRITCGGUeSUjAz69z6nXbr1iR3ZLwaaTknqewHmdZKYnZnEChtVztTeDmiRUx7UqIZcoJI+zTus+nl9dIC+LjTxA4nv1mMsOUC3w5T6SR9194nEiQPTYISfJOe+rhx1vhaA5wws6WU1OQ2P23UGj/ALhHUN0g/wDGWNgPwg58tQHDu1I9SlR7fgvx6fHYjkNBe+yRskD8RJ3P1OnZZ+CYEm3d1z5uXL85wwwiXClGeeshGnvF1s60re/ZdPcuZbwmVlRTBZQpSSlONlbdz1ydtxqKuewJtFoa6sJ8WW005yPIb6t5Vgb9CRtkbatka85VCqDVIvWkoQ4wMMTY7Yxy4xzJHljbKenlqBvyoUSmWuxb1tS/eY815UyQ74nOSM7JJ88jvv8ADv10Z9mSEsbCqR3KrbUb38AIsy0xPmaTc0WQeKSL1odqCnMmFLe096n23KXESVzXwIsNA6redPIgD6nP01pLhDbbNs2lTqOyAUU+I3FCv3lAZWr6qyfrpB2FS1XXxYYPIXKZawEl3bZyc4MNI+aE5V88a1VTY4iw22e4HxHzPfXzA5UreTXRPaPebJHlU+MUeks4HHOrTtb39o6NGjRraxk4NRF001qo01xDrKXk8ikuNqGQ42RhSSPIjUvoOq81LImWVNL0P5WO0LKFBQjHMemvWXdEmxpilqjISZNEfWf76IT/AHee6mz8J9MHTe4PPrNLuCBTnGmqy8yFxSvG+ARt8if1GpLjjw9RdNFSIbqYdSiO+80uZj/dnwPuq/gUNiPL5aS1q1yW8662+29Sq7THfCnRgopXHdHcEdUnqkjYg6w/bk5nrFi6bK8bZh3/AHjdSb6cTkzLFVFWp4GtD68odvDyi1e3v2pXbofVGiKYUHWnnecuHOeZW5HmB3OdKOQy3IaeSpgLjrylaVJynlP4T26asMCbV7rrlOpNVq0t9l6QlGFr2SO5A6ZxnfV8uK8hbteZtehUaKuIwpDTzakHLhVj4U474I3OcnRVJZmWUkKKUJNATclRvtBkqflH1ApC3FipA7KQlNt4U3D6+Kpwt/8Apk5mTWbFUdm0guSaQD15R1cY/h6p7eRflHfp1Zp0a4bUqUapQHhztOMuBaT5gH9CDgjS54i2r4V8Ip9AiFSpbHvCY7eByEZ5sdgNs/XGltHpdes+uv1Gz6lItqpqVzSoi2iqJJP+Kwds/wAScHR1vpJ6meBqk0CxqCOcL38MRNJD8kQCoVKTGmJ1YfeYVH8ENKIws5OdRYJHQkfI6XdH47Rm0IjcSrSlUtY2NTpqVS4av4jy/aN/Ig/PV/tyu2RdTSXbYu6lz+bo23JQpY+achQ+o1Wn8LnJxXWocDo20B8tITU+FORxBSY56vSaXWGAxVqbCqDQ6IlMJdA+XMDjXLRrXtqiu+LR7epVPc/fjw0IV+YGdWtVClg/CtpX1I/6a/BQ5p6lof1H/wCNK/6ViIGXq1U+kdfEtf3RGZOMcxx89SFEgImurLpPhoxkA7knXlVGqTRY5k16vQKayBkrfeS0PzWRqh1TjtYtKLsSz2KleE87FNObPgAj959eEAeo5tMcOwN1DyXJtICBrUiOFul0ZGQSTwENOZRopQFNKLGOpJyMd+uktxF4ueIqRaPCx1qRMSS3Pr5AXGhdiGz0dd8sfCn11Tbtr19cQApq6qmik0VfWiUlxQS4PJ9/7zn8qcJ1MwrHrkChtuxLdfjU9lGUIbbCeVPmEdceuNMX5uWaWpUg1Ve5AsIayWCqGVU8vKNgTcxWqDSItHhGPHLri3Fl2RIeVzOyHTupxaj1UTprm0qRXqBHqtlSnEToiEh6O45hxSx3z+FfkR8J9NflStykXJZses2pGDEqG3ySogOVKxuc+au4P4hqt0yBctDpKbrhlcJnnDaFlQCnAe/KfvJz5/P10vS0plwl5OdKhXMNe8HlvDtb6ZhtIYX1a0mmU6E8CN67Ui63G9UJPCZ1y7YoaqLb4RDU4kJdWcjCiOxI5s+YGdJO56o5S4Cfc2DKqUt1ManxU/effXslPy7n0GrBd90zZrC6ncVUJYitlRWvCUNp74SNsn8zqR4FWZPrdabv2vRVsPONlFEhOp3iR1dX1js44PyT89cPuibdSsAkAACuqjt/PAQIrOFSygojMok0Gg7uXrDG4F2Oi0rXjwnnBIlhapM+T/8AcS17rV8h0HoBpma8orDcdhDLYwlIxr11s8Ok/hWcqrqNyef5YRgX3i6sqMGjRo1fgMGjRo1IkfD7SHmlNuJCkqGCDpI8a+GMmpym7jtxxuJckRHIy6vZqc1193e/9qvwn06PHXnIZbfaU06gKSeoOlmI4eJpOZNljQ+h5GLMrNLl15kxkW17gMmSsBt+mVmnOgSobw5XoroORkdxnoobEaa8XiPS1Ot1OoWuy9Wm0colNqSAfXcZH669+LvCiHcSm6rEkOUutxU4iVVhGVpH/DeT0cb9D07Y6aS8io1O3qo3RL3gopU5Z5Y8tBzCm+rbh+6f4FYI1kQZiTWpLYod0m/iK6jmL8Y27E1KYolImPmFq1pXlb7Rfok6uXTfLEhmU4xPkuhKXGSUhlA649AnPz+urxxFuW3U1VdCqtINSTHYAVJSsJdbdIyAD+WcHv0Ol9ZlxPWzVFz2IjElS2i3hzIKQd8pI6dB8xrhjJerFcbRIeBdmyQHHFnAytW5J7dTr41PKQwUpNVrVetxTxteLj+HJcmAtYyttptQ0NfC9hFvh8OH5dCp05FYixpc5vnRGkDl5s7gJUNztjtpc3hYVLZqrkSv29BMxGDzhsBRB6KC04JHrrR1UhuSblpEZVuMTKXGQFszS4Mx1jpgZ3Hwp/8A4aV9xxKhcvFFylSX23nPeAwVtJ5UoaTudsnGBnO/XV6fkES6U9QCFVCbVvb30paF+GYm5MrV8QQUBJUa0sK8uWtbwt27IdgREyYUq7aZFICkrj1SU21g9CDzYxoTa82oBaVV+9Z6EjK0mtSVpA9cHprTVYjO1KnVq3BT3GYbUFCIjpT8LiuU7D+UhH66X/AtXi1GsQVbePDBI+RI/wDdrt2XmW5htkPKoqt+Yjhmdl3ZZ18sJqiluRhP0mwrdfqTDbFEYmTXnAhtctZeUVE7fE4TqzVmjSqBOVSpjDbDjSUq8NsjkAIyMY21zMuLiyUONqw6wsKTg9FJO36jTU4lW9Ubpfo9ZocT3j3qIA5hQSEjZSSST/ER9NKm2VzbK1VKlpItrYw4emUSUw2mgS2oG+lxfWKbwvbhu33TETQlTfOooCuhcCSU/r+uNWO5Zd7PX9KobFQmx25jobZ5AfDSyTsoYG2B1I366olUgzaJV3YUk+FLjLGS2vPKrAIIP1GrP/4m3V7h7r48UL5eX3jwftPn1xn1xokrMttNFh0qSQqtt9iDcQGclXXnhMMhKwU0vtuFCxj4RMf4e3w8xBlGcy0EIkpPwh0FIJHfBBOx7fnqAv68n6mp2rVyY3FgxwShBVhtlPp5k+fU/pqtV+4mo1QTECZVVrUtRLMCMPFkvqPcj8I81K21c+HXCWo1eqR69fiWJUplQch0dtXPEhHstw9HXP8AKO2dDC3XE9WKhBNQkankPfTxjiZflpIh1dFOgAE+p4ffaIbhpY1Qvyqw7iuSC5HoDKw7SqS8nC5ah92Q+nsgdUoPzPrpulwUQmcDCnFbrV5/9tftNgNQmyE/E4r7yz1P/bXXrV4ZhfUUddHa2GyR6niYw8/PrmlkkwaNGjTuF8GjRo1IkGjRo1IkGjRo1IkBAIIIyDqtXXaFJr1NfgTYMaXEfGHYshsLbX9D0PqOnpqy6NVZqTZmk5XB3HcdxgjbimzVJjMtx8HrgttxTlj1XmigkijVdaltAeTL4+JHyVkeuqbNuFdEfES8aNUbbfJwFy2+eMv+V9GUEfPGtkuNodRyOIStJ7EZGomoW9BlsraKR4axhTa0hbavmk6zc3gToumix5K89D4isP5LpC8wMpNvMe8ZyolxTUxeajVx/wB3WOsWUSgj+k41JWnccq3Km7UI0ePJfcQUEv8AMcZOSRg9TjVvuHgHZU99cqPQkU6So5L9IkLhrz54SQk/lqrzOB9aik/sq/bijoHRE6I1LSPrhJ/XSlUu+woKqpJGlQaDuIqIdoxqTfSUuI+bWm/2MdduX9XKXVlzZUmRUWlhXNHdfIRknOR1xjXLbd0LoNyS6xCgoUJAcSlhbhwgKUFdQN8Y1GOcLeIrRw1edCeHYv0VxB/yr1+J4Y8SVnC7ttpsebdJeUf1XrgPvDL+sOyajWx8oKZvDDm7HzChtqPAxNXJecms01dPNJpcNlawslhoheQc9f8AtqLVcdcTSmoH7WlNQmEcqW0OciQn1Ixn6nXtF4M3ZKI9/wCIU4JPVNOo7bX5KUVHU9S/Z8tla0u1pFYryx3q1RWpGf8A00cqf00QJmH1ZsylE27KT/AgJxTD2EZEN2BremvG9YVUu7aOJvuMJ5+s1FRwIlNaVJdJ9eXIH1Op+i2JxCulaTPKLOpq/wACCmRUXB9Pga/UjWgrbsijUOIItOhQ6fHA/uYTCWkn54G+rHFiR4ycMNJR69z9dMJXA31GpSE8z2j4DTzrCub6SOuDKiw5e8UDhxwtoFoxlimwfd3Ht5El1fiypJ83HDv9OnpphR2GmGw2ygISOw16aNaWUw9mVum6jqTcmM46+t01UYNGjRq9AYNGjRqRINGjRqRINGjRqRINGjRqRINGjRqRINGjRqRINB6aNGpEg7a/Bo0a+bxIFaBo0aEfmj7H6dfmjRosfI/Ro0aNQRINGjRr7Eg0aNGpEg0aNGpEg0aNGpEj//Z";
 
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxvUoc78OpzXb96cFIATjqm7kc_dGHYDH7X-5VEQX0IBSqAcc9QM-drdJow3Oi9q8L0/exec';
-    const ACADEMY_LOCATION = { name: '천호대로 343 장수빌딩', lat: 37.5662, lng: 127.0652, radius: 100 };
+    const ACADEMY_LOCATION = { name: '천호대로 343 장수빌딩', lat: 37.5635, lng: 127.0579, radius: 100 };
 
     const KEY_STAFF = 'hc_v12_staff';
     const KEY_TIMETABLE = 'hc_v12_timetable';
@@ -854,6 +949,9 @@
 
     let STAFF_LIST = [];
     let WEEKLY_TIMETABLE = [];
+    let SCHEDULE_ADDITIONS = [];
+    let ttBranch = '1호점';
+    let ttDateStr = null;
     let records = [];
     let tasks = [];
     let pendingClassStates = {};
@@ -1003,6 +1101,20 @@
           });
         }
       });
+
+      // 관리자 추가일정(수업·대관) 중 담당자 본인 것을 병합
+      SCHEDULE_ADDITIONS.forEach(add => {
+        if (add.empId !== staff.id) return;
+        if (!additionAppliesOn(add, dateStr)) return;
+        classes.push({
+          day: dayKor, startTime: add.startTime, endTime: add.endTime || '',
+          empId: add.empId, teacher: add.staffName, branch: add.branch,
+          title: add.title, hasShuttle: Boolean(add.shuttleLabel),
+          shuttleLabel: add.shuttleLabel || '', shuttleTime: add.shuttleLabel ? add.startTime : '',
+          isAddition: true, additionId: add.id, additionType: add.type
+        });
+      });
+      classes.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
 
       // 수업 시작 전 60분 이내에 셔틀 스케줄이 있으면 [셔틀 있음] 표시 연결
       classes.forEach(cls => {
@@ -1251,6 +1363,17 @@
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', !admin);
       });
+      // 직원에게는 기술 안내 문구 숨김
+      ['home-gps-text', 'home-classes-sub', 'tt-add-note'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !admin);
+      });
+      const staffSec = document.getElementById('staff-settings-section');
+      if (staffSec) {
+        staffSec.classList.toggle('hidden', admin);
+        const nameEl = document.getElementById('staff-my-name');
+        if (nameEl) nameEl.textContent = staff.name;
+      }
       if (admin) {
         document.getElementById('gps-name-input').value = locationCfg.name || ACADEMY_LOCATION.name;
         document.getElementById('gps-lat-input').value = locationCfg.lat;
@@ -1279,7 +1402,7 @@
       }
     }
     function switchTab(tabName) {
-      ['home', 'calendar', 'weekly', 'settings'].forEach(t => {
+      ['home', 'timetable', 'calendar', 'weekly', 'settings'].forEach(t => {
         const el = document.getElementById('tab-' + t);
         if (el) el.classList.toggle('hidden', t !== tabName);
       });
@@ -1292,10 +1415,221 @@
       });
 
       if (tabName === 'home') renderHome();
+      if (tabName === 'timetable') renderTimetableTab();
       if (tabName === 'calendar') renderCalendarTab();
       if (tabName === 'weekly') renderWeeklyTab();
       if (tabName === 'settings') { renderAllTasksList(); renderAdminDashboard(); }
       refreshIcons();
+    }
+
+    /* ==================== 시간표 탭 (1호점/2호점) ==================== */
+    function additionAppliesOn(add, dateStr) {
+      if (!add || !dateStr) return false;
+      const d = new Date(dateStr + 'T00:00:00');
+      if (add.repeat === '매주') return DAY_NAMES[d.getDay()] === add.weekday;
+      if (add.repeat === '매달') return d.getDate() === Number(add.monthDay);
+      return normalizeDateStr(add.date) === dateStr;
+    }
+
+    function changeTtBranch(delta) {
+      ttBranch = ttBranch === '1호점' ? '2호점' : '1호점';
+      renderTimetableTab();
+    }
+    function changeTtDate(delta) {
+      if (delta === 0 || !ttDateStr) ttDateStr = TODAY_STR;
+      else {
+        const d = new Date(ttDateStr + 'T00:00:00');
+        d.setDate(d.getDate() + delta);
+        ttDateStr = formatDateStr(d);
+      }
+      renderTimetableTab();
+    }
+
+    function renderTimetableTab() {
+      if (!currentUser) return;
+      if (!ttDateStr) ttDateStr = TODAY_STR;
+      document.getElementById('tt-branch-title').textContent = '1·2호점 시간표';
+      document.getElementById('tt-date-label').textContent = getKoreanDateLabel(ttDateStr);
+      document.getElementById('tt-add-btn').classList.toggle('hidden', currentUser.role !== '관리자');
+
+      const d = new Date(ttDateStr + 'T00:00:00');
+      const dayKor = DAY_NAMES[d.getDay()];
+      const items = [];
+      WEEKLY_TIMETABLE.forEach(item => {
+        const itemDay = String(item.day || '').replace('요일', '').trim();
+        if (itemDay !== dayKor) return;
+        if (isShuttleItem(item.title) && !item.hasShuttle) return;
+        const staff = resolveStaff(item.empId || item.teacher);
+        items.push({ ...item, branch: item.branch || '1호점', staffName: staff ? staff.name : (item.teacher || '') });
+      });
+      SCHEDULE_ADDITIONS.forEach(add => {
+        if (!additionAppliesOn(add, ttDateStr)) return;
+        items.push({
+          branch: add.branch || '1호점',
+          startTime: add.startTime, endTime: add.endTime, title: add.title,
+          staffName: add.staffName, hasShuttle: Boolean(add.shuttleLabel),
+          shuttleLabel: add.shuttleLabel || '', isAddition: true,
+          additionId: add.id, additionType: add.type
+        });
+      });
+      items.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+      const grid = document.getElementById('tt-grid');
+      if (items.length === 0) {
+        grid.innerHTML = '<div class="py-8 text-center text-xs font-bold text-[#8A7D73]">이 날짜에 배정된 수업이 없습니다.</div>';
+        return;
+      }
+      const admin = currentUser.role === '관리자';
+      // 타임라인 그리드: 빈 시간대가 한눈에 보이도록 시간축 위에 블록 배치
+      const PX = 1.1; // 1분 = 1.1px (1시간 66px)
+      let rangeStart = Math.min(...items.map(it => timeToMinutes(it.startTime)));
+      let rangeEnd = Math.max(...items.map(it => it.endTime ? timeToMinutes(it.endTime) : timeToMinutes(it.startTime) + 60));
+      rangeStart = Math.max(0, Math.floor(rangeStart / 60) * 60 - 60);
+      rangeEnd = Math.min(24 * 60, Math.ceil(rangeEnd / 60) * 60 + 60);
+      const height = (rangeEnd - rangeStart) * PX;
+      // 1호점 왼쪽 열, 2호점 오른쪽 열. 같은 호점에서 겹치면 그 열 안에서 나란히 배치
+      const branchLanes = { '1호점': [], '2호점': [] };
+      items.forEach(it => {
+        const s = timeToMinutes(it.startTime);
+        const e = it.endTime ? timeToMinutes(it.endTime) : s + 60;
+        const lanes = branchLanes[it.branch] || branchLanes['1호점'];
+        let lane = lanes.findIndex(endMin => endMin <= s);
+        if (lane < 0) { lanes.push(e); lane = lanes.length - 1; } else lanes[lane] = e;
+        it._lane = lane; it._s = s; it._e = e;
+      });
+      const laneCounts = { '1호점': Math.max(1, branchLanes['1호점'].length), '2호점': Math.max(1, branchLanes['2호점'].length) };
+      let hourLines = '';
+      for (let m = rangeStart; m <= rangeEnd; m += 60) {
+        const top = (m - rangeStart) * PX;
+        const label = String(Math.floor(m / 60)).padStart(2, '0') + ':00';
+        hourLines += `<div class="absolute left-0 right-0 border-t border-[#EAE5DE]" style="top:${top}px"></div>
+          <div class="absolute left-1 text-[9px] font-extrabold text-[#8A7D73]" style="top:${top + 2}px">${label}</div>`;
+        if (m + 30 <= rangeEnd) {
+          hourLines += `<div class="absolute left-10 right-0 border-t border-dashed border-[#F1ECE4]" style="top:${top + 30 * PX}px"></div>`;
+        }
+      }
+      const blocks = items.map(it => {
+        const top = (it._s - rangeStart) * PX;
+        const blockH = Math.max(30, (it._e - it._s) * PX - 2);
+        const branchIdx = it.branch === '2호점' ? 1 : 0;
+        const lc = laneCounts[it.branch] || 1;
+        const left = `calc(40px + (100% - 44px) / 2 * ${branchIdx} + (100% - 44px) / 2 * ${it._lane} / ${lc})`;
+        const width = `calc((100% - 44px) / 2 / ${lc} - 3px)`;
+        const bg = it.isAddition ? 'bg-[#FFE3CC] border-[#F36F21]'
+          : (it.branch === '2호점' ? 'bg-[#E6F4FF] border-[#A9D6FF]' : 'bg-[#FFF7DB] border-[#FFE066]');
+        const shuttleCls = /2\s*호차/.test(it.shuttleLabel || '') ? 'bg-[#E5DBFF] text-[#5F3DC4]' : 'bg-[#FFD43B] text-[#3B1C0A]';
+        return `<div class="absolute rounded-lg border ${bg} px-1.5 py-1 overflow-hidden" style="top:${top}px;height:${blockH}px;left:${left};width:${width}">
+          <div class="text-[10px] font-extrabold text-[#1E1611] leading-tight">${escapeHtml(it.title)}</div>
+          <div class="text-[9px] font-bold text-[#5C4D43] leading-tight">${escapeHtml(it.startTime)}${it.endTime ? '~' + escapeHtml(it.endTime) : ''} · ${escapeHtml(it.staffName || '')}</div>
+          <div class="flex flex-wrap gap-0.5 mt-0.5">
+            ${it.hasShuttle ? `<span class="px-1 py-px rounded text-[8px] font-extrabold ${shuttleCls}">${escapeHtml(it.shuttleLabel)} 셔틀</span>` : ''}
+            ${isAssistClassName(it.title) ? '<span class="px-1 py-px rounded text-[8px] font-extrabold bg-violet-100 text-violet-700">수업보조</span>' : ''}
+            ${it.isAddition ? `<span class="px-1 py-px rounded text-[8px] font-extrabold bg-[#F36F21] text-white">${escapeHtml(it.additionType || '추가')}</span>` : ''}
+          </div>
+          ${admin && it.isAddition ? `<button type="button" onclick="deleteScheduleAddition('${escapeHtml(it.additionId)}')" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-md bg-white/90 text-red-500 text-[10px] font-black">✕</button>` : ''}
+        </div>`;
+      }).join('');
+      grid.innerHTML = `<div class="flex text-[11px] font-black text-[#3B1C0A] mb-1"><div style="width:40px"></div><div class="flex-1 text-center"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#FFE066] border border-[#F5C518] align-middle mr-1"></span>1호점 <span class="text-[#8A7D73] font-bold">7층</span></div><div class="flex-1 text-center"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#A9D6FF] border border-[#74B9FF] align-middle mr-1"></span>2호점 <span class="text-[#8A7D73] font-bold">6층</span></div></div>
+        <div class="relative rounded-2xl border border-[#EAE5DE] bg-[#FDFCFA] overflow-hidden" style="height:${height}px">${hourLines}<div class="absolute top-0 bottom-0 border-l border-[#E2DBD4]" style="left:calc(40px + (100% - 44px) / 2)"></div>${blocks}</div>
+        ${admin ? '<p class="text-[10px] font-semibold text-[#8A7D73] mt-1.5">빈 칸이 비어 있는 시간대예요. 오렌지 블록은 새로 등록한 일정입니다.</p>' : ''}`;
+    }
+
+    function openScheduleAddModal() {
+      if (!currentUser || currentUser.role !== '관리자') return;
+      const sel = document.getElementById('sa-staff');
+      sel.innerHTML = STAFF_LIST.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.role || '')})</option>`).join('');
+      document.getElementById('sa-branch').value = ttBranch;
+      // 시작·종료 시간은 10분 단위 선택지
+      const timeOpts = [];
+      for (let m = 6 * 60; m <= 23 * 60 + 50; m += 10) {
+        const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+        timeOpts.push(`<option value="${t}">${t}</option>`);
+      }
+      const startSel = document.getElementById('sa-start');
+      const endSel = document.getElementById('sa-end');
+      startSel.innerHTML = timeOpts.join('');
+      endSel.innerHTML = timeOpts.join('');
+      startSel.value = '15:00';
+      endSel.value = '16:00';
+      document.getElementById('sa-date').value = ttDateStr || TODAY_STR;
+      document.getElementById('schedule-add-modal').classList.remove('hidden');
+    }
+    function closeScheduleAddModal() {
+      document.getElementById('schedule-add-modal').classList.add('hidden');
+    }
+    function findScheduleConflicts(payload) {
+      const d = new Date(payload.date + 'T00:00:00');
+      const dayKor = DAY_NAMES[d.getDay()];
+      const s = timeToMinutes(payload.startTime);
+      const e = payload.endTime ? timeToMinutes(payload.endTime) : s + 60;
+      const overlap = (os, oe) => s < (oe || os + 60) && os < e;
+      const out = [];
+      WEEKLY_TIMETABLE.forEach(item => {
+        if (String(item.day || '').replace('요일', '').trim() !== dayKor) return;
+        if ((item.branch || '1호점') !== payload.branch) return;
+        if (isShuttleItem(item.title) && !item.hasShuttle) return;
+        if (overlap(timeToMinutes(item.startTime), item.endTime ? timeToMinutes(item.endTime) : 0)) {
+          const staff = resolveStaff(item.empId || item.teacher);
+          out.push({ startTime: item.startTime, endTime: item.endTime, title: item.title, staffName: staff ? staff.name : item.teacher });
+        }
+      });
+      SCHEDULE_ADDITIONS.forEach(add => {
+        if (add.branch !== payload.branch) return;
+        if (!additionAppliesOn(add, payload.date)) return;
+        if (overlap(timeToMinutes(add.startTime), add.endTime ? timeToMinutes(add.endTime) : 0)) {
+          out.push({ startTime: add.startTime, endTime: add.endTime, title: add.title, staffName: add.staffName });
+        }
+      });
+      return out.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+    }
+    async function submitScheduleAdd() {
+      const title = document.getElementById('sa-title').value.trim();
+      const date = document.getElementById('sa-date').value;
+      const start = document.getElementById('sa-start').value;
+      if (!title || !date || !start) { showToast('제목·날짜·시작 시간을 입력해 주세요.'); return; }
+      const d = new Date(date + 'T00:00:00');
+      const payload = {
+        action: 'addSchedule', token: authToken,
+        id: 'ADD' + Date.now(),
+        type: document.getElementById('sa-type').value,
+        branch: document.getElementById('sa-branch').value,
+        title: title,
+        empId: document.getElementById('sa-staff').value,
+        date: date,
+        repeat: document.getElementById('sa-repeat').value,
+        weekday: DAY_NAMES[d.getDay()],
+        monthDay: d.getDate(),
+        startTime: start,
+        endTime: document.getElementById('sa-end').value || '',
+        shuttleLabel: extractShuttleLabel(document.getElementById('sa-shuttle').value.trim())
+      };
+      // 기존 스케줄과 시간 겹침 확인 팝업
+      const conflicts = findScheduleConflicts(payload);
+      if (conflicts.length > 0) {
+        const list = conflicts.map(c => `· ${c.startTime}~${c.endTime || ''} ${c.title} (${c.staffName || ''})`).join('\n');
+        if (!confirm(`같은 호점에 시간이 겹치는 일정이 있어요:\n${list}\n\n그래도 등록할까요?`)) return;
+      }
+      const data = await postJsonToSheet(payload);
+      if (data && data.ok) {
+        showToast('일정이 추가됐어요.');
+        closeScheduleAddModal();
+        document.getElementById('sa-title').value = '';
+        await syncWithGoogleSheet(true);
+        renderTimetableTab();
+      } else {
+        showToast((data && data.error) || '추가에 실패했어요. 다시 시도해 주세요.');
+      }
+    }
+    async function deleteScheduleAddition(id) {
+      if (!confirm('이 추가 일정을 삭제할까요? 반복 일정이면 전체가 삭제돼요.')) return;
+      const data = await postJsonToSheet({ action: 'deleteSchedule', token: authToken, id: id });
+      if (data && data.ok) {
+        showToast('삭제됐어요.');
+        await syncWithGoogleSheet(true);
+        renderTimetableTab();
+      } else {
+        showToast((data && data.error) || '삭제에 실패했어요.');
+      }
     }
 
     /* ==================== 6. 홈 화면 렌더링 ==================== */
@@ -2783,6 +3117,7 @@
           localStorage.setItem(KEY_USER, JSON.stringify(data.user));
         }
         if (data.location && data.location.lat) locationCfg = data.location;
+        if (Array.isArray(data.scheduleAdditions)) SCHEDULE_ADDITIONS = data.scheduleAdditions;
 
         if (!isLatestBackend) {
           WEEKLY_TIMETABLE = [];
